@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신촌역 도보 3분 카페 평일 오후 알바 모집</title>
+  <meta property="og:title" content="신촌역 도보 3분 카페 평일 오후 알바 모집" />
+  <meta property="og:description" content="시급 10,500원 / 주 4일 4시간(주휴수당 포함) / 초보 가능" />
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      background-color: #f4f5f7;
+      color: #191f28;
+      line-height: 1.55;
+      padding-bottom: 96px;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      min-height: 100vh;
+      box-shadow: 0 0 20px rgba(0,0,0,0.04);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid #eceef1;
+      font-size: 14px;
+      font-weight: 600;
+      color: #4e5968;
+      position: sticky;
+      top: 0;
+      background: #ffffff;
+      z-index: 10;
+    }
+    .section {
+      padding: 22px 20px;
+      border-bottom: 8px solid #f2f4f6;
+    }
+    .section:last-of-type {
+      border-bottom: none;
+    }
+    .store-name {
+      font-size: 14px;
+      color: #6b7684;
+      margin-bottom: 6px;
+    }
+    .job-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 14px;
+      color: #191f28;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .tag {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #f2f4f6;
+      color: #4e5968;
+      font-weight: 500;
+    }
+    .badge-box-a {
+      background: #f9fafb;
+      border: 1px solid #e5e8eb;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .badge-title-a {
+      font-size: 14px;
+      font-weight: 700;
+      color: #333d4b;
+      margin-bottom: 4px;
+    }
+    .badge-desc-a {
+      font-size: 13px;
+      color: #6b7684;
+    }
+    .badge-box-b {
+      background: #eefaf3;
+      border: 1.5px solid #16a34a;
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+    .badge-pill-b {
+      display: inline-block;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .badge-title-b {
+      font-size: 15px;
+      font-weight: 700;
+      color: #14532d;
+      margin-bottom: 6px;
+    }
+    .badge-list-b {
+      list-style: none;
+      font-size: 13px;
+      color: #166534;
+    }
+    .badge-list-b li {
+      margin-top: 3px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #191f28;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      row-gap: 12px;
+      font-size: 14px;
+    }
+    .info-label {
+      color: #8b95a1;
+    }
+    .info-value {
+      color: #191f28;
+      font-weight: 500;
+    }
+    .highlight-wage {
+      color: #2563eb;
+      font-weight: 700;
+    }
+    .desc-text {
+      font-size: 14px;
+      color: #333d4b;
+      white-space: pre-line;
+    }
+    .bottom-cta {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid #eceef1;
+      padding: 12px 16px;
+      z-index: 20;
+    }
+    .bottom-cta-inner {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: #191f28;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      background: #333d4b;
+    }
+    /* 모달 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px 20px;
+    }
+    .notice-badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+    .modal-sub {
+      font-size: 13px;
+      color: #4e5968;
+      margin-bottom: 16px;
+      line-height: 1.55;
+    }
+    .input-group {
+      margin-bottom: 12px;
+    }
+    .input-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333d4b;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d1d6db;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: #6b7684;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+    .consent-row input {
+      margin-top: 2px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-secondary {
+      flex: 1;
+      padding: 13px;
+      border: 1px solid #d1d6db;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #4e5968;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-submit {
+      flex: 2;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .done-box {
+      display: none;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <span>채용 공고 상세</span>
+      <span style="color:#16a34a;">모집중</span>
+    </div>
+
+    <div class="section">
+      <div class="store-name">모닝브루 커피 신촌점</div>
+      <h1 class="job-title">신촌역 도보 3분 카페 평일 오후 파트타임 모집 (초보 가능)</h1>
+      <div class="tags">
+        <span class="tag">주휴수당 지급</span>
+        <span class="tag">초보 가능</span>
+        <span class="tag">대학생 환영</span>
+        <span class="tag">장기근무 우대</span>
+      </div>
+
+      <!-- A/B 분기 영역 -->
+      <div id="ab-badge-slot"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">근무 조건</div>
+      <div class="info-grid">
+        <div class="info-label">급여</div>
+        <div class="info-value"><span class="highlight-wage">시급 10,500원</span> (주휴수당 별도 지급)</div>
+
+        <div class="info-label">근무 기간</div>
+        <div class="info-value">3개월 이상 (6개월 이상 장기 근무자 우대)</div>
+
+        <div class="info-label">근무 요일</div>
+        <div class="info-value">월, 화, 목, 금 (주 4일)</div>
+
+        <div class="info-label">근무 시간</div>
+        <div class="info-value">14:00 ~ 18:00 (일 4시간, 주 16시간)</div>
+
+        <div class="info-label">근무 지역</div>
+        <div class="info-value">서울 서대문구 연세로 (신촌역 2번 출구 도보 3분)</div>
+
+        <div class="info-label">업무 내용</div>
+        <div class="info-value">음료 제조 보조, 카운터 응대, 마감 정리</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">상세 안내</div>
+      <div class="desc-text">안녕하세요, 신촌역 인근 소규모 테이크아웃 위주 카페입니다.
+수업 일정에 맞춰 평일 오후에 꾸준히 함께하실 대학생 알바생을 찾고 있습니다.
+
+- 카페 경력이 없어도 첫 주에 천천히 알려드립니다.
+- 시험 기간 근무 일정 조율 가능합니다.
+- 출퇴근 시간과 휴게 시간은 근로기준법에 맞춰 정확히 관리합니다.
+- 급여일: 매월 10일 지급</div>
+    </div>
+  </div>
+
+  <div class="bottom-cta">
+    <div class="bottom-cta-inner">
+      <button class="btn-primary" id="btn-apply">간편 지원하기</button>
+    </div>
+  </div>
+
+  <!-- 테스트 안내 및 출시 알림 신청 모달 -->
+  <div class="modal-backdrop" id="apply-modal">
+    <div class="modal-card">
+      <div id="waitlist-form-area">
+        <span class="notice-badge">테스트 참여 감사 안내</span>
+        <div class="modal-title">테스트에 참여해 주셔서 감사합니다</div>
+        <div class="modal-sub">
+          본 공고는 연세대학교 SWAI 수업 프로젝트의 가상 공고입니다.
+          <br /><br />
+          출퇴근 기록부터 주휴수당 계산, 월급날 정시 입금까지 시스템이 자동으로 처리하는 <strong>'제때페이'</strong>가 실제 출시되면 소식을 받아보시겠어요? (선택 사항)
+        </div>
+
+        <div class="input-group">
+          <label for="input-contact">출시 알림 받을 이메일 또는 연락처</label>
+          <input type="text" id="input-contact" placeholder="예: abc@yonsei.ac.kr" />
+        </div>
+
+        <label class="consent-row">
+          <input type="checkbox" id="input-consent" />
+          <span>서비스 출시 소식 전달을 위한 연락처 수집 및 이용에 동의합니다. (수업 종료 및 알림 발송 후 파기)</span>
+        </label>
+
+        <div class="modal-actions">
+          <button class="btn-secondary" id="btn-close">괜찮아요</button>
+          <button class="btn-submit" id="btn-submit">출시 알림 받기</button>
+        </div>
+      </div>
+
+      <div class="done-box" id="done-area">
+        <span class="notice-badge">알림 신청 완료</span>
+        <div class="modal-title">소중한 참여 감사합니다</div>
+        <div class="modal-sub">
+          출시 알림 신청이 정상적으로 접수되었습니다. 실제 서비스가 준비되면 가장 먼저 소식을 전해드리겠습니다.
+        </div>
+        <button class="btn-primary" id="btn-done">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const addrScript = "https://script.google.com/macros/s/AKfycbzm0Pa0XJfT5qTllaF7TTMx3dEPbdcjySpCtsh0FeahT-qPkYMblojOwDEKNL6Tf4Po/exec";
+
+    function getCookie(name) {
+      const value = "; " + document.cookie;
+      const parts = value.split("; " + name + "=");
+      if (parts.length === 2) return parts.pop().split(";").shift();
+      return null;
+    }
+
+    function setCookie(name, value, days) {
+      const d = new Date();
+      d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+      document.cookie = name + "=" + value + ";expires=" + d.toUTCString() + ";path=/";
+    }
+
+    function getUserId() {
+      let uid = getCookie("user_id") || localStorage.getItem("jt_uid");
+      if (!uid) {
+        uid = Math.random().toString(36).substring(2, 8).toUpperCase();
+      }
+      setCookie("user_id", uid, 30);
+      localStorage.setItem("jt_uid", uid);
+      return uid;
+    }
+
+    function getGroup() {
+      const params = new URLSearchParams(window.location.search);
+      const forced = params.get("force");
+      if (forced === "A" || forced === "B") return forced;
+
+      let group = localStorage.getItem("jt_ab_group");
+      if (group !== "A" && group !== "B") {
+        group = Math.random() < 0.5 ? "A" : "B";
+        localStorage.setItem("jt_ab_group", group);
+      }
+      return group;
+    }
+
+    function getTimestamp() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return (
+        now.getFullYear() + "-" +
+        pad(now.getMonth() + 1) + "-" +
+        pad(now.getDate()) + " " +
+        pad(now.getHours()) + ":" +
+        pad(now.getMinutes()) + ":" +
+        pad(now.getSeconds())
+      );
+    }
+
+    function getDevice() {
+      return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+    }
+
+    function maskContact(raw) {
+      const s = raw.trim();
+      if (!s) return "";
+      if (s.includes("@")) {
+        const parts = s.split("@");
+        return parts[0].slice(0, 2) + "***@" + parts[1];
+      }
+      return s.slice(0, 3) + "****" + s.slice(-2);
+    }
+
+    const userId = getUserId();
+    const abGroup = getGroup();
+    const urlParams = new URLSearchParams(window.location.search);
+    const utm = urlParams.get("utm") || "direct";
+    const referer = document.referrer || "direct";
+    const device = getDevice();
+
+    function renderGroupUI() {
+      const slot = document.getElementById("ab-badge-slot");
+      if (abGroup === "A") {
+        slot.innerHTML = `
+          <div class="badge-box-a">
+            <div class="badge-title-a">급여 확실! 성실하게 오래 일하실 분 환영</div>
+            <div class="badge-desc-a">매월 10일 급여 지급 / 주휴수당 및 수당 정확히 챙겨드립니다.</div>
+          </div>
+        `;
+      } else {
+        slot.innerHTML = `
+          <div class="badge-box-b">
+            <span class="badge-pill-b">제때페이 사용 매장</span>
+            <div class="badge-title-b">월급 정확, 제때 보장 (시스템 자동 정산)</div>
+            <ul class="badge-list-b">
+              <li>- 출퇴근 기록을 사장님과 알바생이 함께 실시간 확인</li>
+              <li>- 주휴수당까지 자동 계산된 명세서 매월 7일 자동 발송</li>
+              <li>- 월급날(10일) 재촉 없이 제때페이 시스템이 정시 입금</li>
+            </ul>
+          </div>
+        `;
+      }
+    }
+
+    function sendLog(eventName, contactValue) {
+      const payload = {
+        id: userId,
+        group: abGroup,
+        event: eventName,
+        contact: contactValue || "",
+        utm: utm,
+        device: device,
+        referer: referer,
+        time_stamp: getTimestamp()
+      };
+      const query =
+        addrScript +
+        "?action=insert&table=tab_ab&data=" +
+        encodeURIComponent(JSON.stringify(payload));
+      return axios.get(query).catch((err) => console.log("log err", err));
+    }
+
+    renderGroupUI();
+    sendLog("view", "");
+
+    const modal = document.getElementById("apply-modal");
+    const formArea = document.getElementById("waitlist-form-area");
+    const doneArea = document.getElementById("done-area");
+    const contactInput = document.getElementById("input-contact");
+    const consentInput = document.getElementById("input-consent");
+
+    document.getElementById("btn-apply").addEventListener("click", () => {
+      sendLog("click_apply", "");
+      modal.classList.add("open");
+    });
+
+    document.getElementById("btn-close").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.getElementById("btn-submit").addEventListener("click", async () => {
+      const val = contactInput.value.trim();
+      if (val.length < 4) {
+        alert("이메일 또는 연락처를 입력해 주세요.");
+        return;
+      }
+      if (!consentInput.checked) {
+        alert("개인정보 수집 및 이용 동의에 체크해 주세요.");
+        return;
+      }
+      document.getElementById("btn-submit").disabled = true;
+      document.getElementById("btn-submit").innerText = "전송 중...";
+      await sendLog("submit_waitlist", maskContact(val));
+      formArea.style.display = "none";
+      doneArea.style.display = "block";
+    });
+
+    document.getElementById("btn-done").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>

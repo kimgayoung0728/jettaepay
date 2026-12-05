@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<!-- saved from url=(0030)https://jettaepay.netlify.app/ -->
+<html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=29531785-6c1b-4582-937b-3180fdc2b9ea
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>제때페이 | 알바생이 믿고 지원하는 가게, 월급 제때 보장부터</title>
+	<meta name="description" content="공고에 '월급 정확, 제때 보장'을 붙이세요. 월급은 제때페이가 기록대로 계산해서 월급날 보내요. 사전 신청하면 첫 달 수수료 무료.">
+	<meta property="og:title" content="제때페이 | 알바생이 믿고 지원하는 가게, 월급 제때 보장부터">
+	<meta property="og:description" content="출퇴근 기록부터 월급 송금까지 제때페이가 시스템으로 보장해요.">
+
+	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2317A862'/%3E%3Cg transform='translate%289.2 9.6%29 scale%281.9%29'%3E%3Cpath d='M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z' fill='%23FFE066' stroke='%231C2A24' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M8.5 12l2.5 2.5 4.5-5' fill='none' stroke='%231C2A24' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E">
+
+	<link rel="preconnect" href="https://fonts.googleapis.com/">
+	<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+	<link href="./index_files/css2" rel="stylesheet">
+	<link rel="stylesheet" href="./index_files/pretendard.min.css">
+
+	<!-- 수업 라이브러리: jQuery, axios, busy-load, simple-popup -->
+	<script src="./index_files/jquery-latest.min.js.다운로드"></script>
+	<script src="./index_files/axios.min.js.다운로드"></script>
+	<script src="./index_files/app.min.js.다운로드"></script>
+	<link href="./index_files/app.min.css" rel="stylesheet">
+	<script src="./index_files/jquery.simple-popup.min.js.다운로드"></script>
+	<link href="./index_files/jquery.simple-popup.min.css" rel="stylesheet" type="text/css">
+
+	<!-- 수업 코드: IP 가져오기 -->
+	<script type="application/javascript">
+		var ip = "null";
+		function getIP(json) {
+			try { ip = json.ip; } catch (e) { ip = 'unknown'; }
+			return;
+		}
+	</script>
+	<script type="application/javascript" src="./index_files/saved_resource"></script>
+
+	<style>
+		:root {
+			--green: #17A862;
+			--green-deep: #0B6B3E;
+			--green-soft: #E6F6EC;
+			--butter: #FFE066;
+			--butter-soft: #FFF6CC;
+			--ink: #1C2A24;
+			--ink-2: #4A5A52;
+			--line: #DCE7E0;
+			--paper: #FFFFFF;
+			--wash: #F5FAF6;
+			--red: #E5484D;
+			--r-lg: 28px;
+			--r-md: 18px;
+			--r-sm: 12px;
+		}
+		* { box-sizing: border-box; }
+		html { scroll-behavior: smooth; }
+		@media (prefers-reduced-motion: reduce) {
+			html { scroll-behavior: auto; }
+			*, *::before, *::after { animation: none !important; transition: none !important; }
+		}
+		body {
+			margin: 0;
+			font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+			color: var(--ink);
+			background: var(--paper);
+			font-size: 17px;
+			line-height: 1.65;
+			word-break: keep-all;
+			-webkit-font-smoothing: antialiased;
+		}
+		h1, h2, h3 { font-family: "Jua", "Pretendard", sans-serif; font-weight: 400; margin: 0; letter-spacing: -0.01em; }
+		p { margin: 0; }
+		a { color: inherit; }
+		:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+		.wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+		/* 버튼 */
+		.btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+			font-family: inherit; font-size: 17px; font-weight: 700;
+			background: var(--green); color: #fff; border: 0; border-radius: 999px;
+			padding: 16px 28px; cursor: pointer; text-decoration: none;
+			box-shadow: 0 4px 0 var(--green-deep);
+			transition: transform .08s ease, box-shadow .08s ease;
+		}
+		.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-deep); }
+		.btn-sm { font-size: 15px; padding: 10px 18px; box-shadow: 0 3px 0 var(--green-deep); }
+		.link { font-weight: 600; color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; font-size: 16px; cursor: pointer; font-family: inherit; padding: 8px 4px; }
+
+		/* 상단 바 */
+		.nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+		.nav.scrolled { border-bottom-color: var(--line); }
+		.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+		.logo { display: flex; align-items: center; gap: 8px; font-family: "Jua", sans-serif; font-size: 24px; text-decoration: none; color: var(--ink); }
+		.logo-mark { width: 30px; height: 30px; border-radius: 10px; background: var(--green); display: grid; place-items: center; }
+
+		/* 첫 화면 */
+		.hero { padding: 40px 0 72px; background: linear-gradient(180deg, #fff 0%, var(--wash) 100%); overflow: hidden; }
+		.hero .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 36px; align-items: center; }
+		.hero-copy { container-type: inline-size; }
+		.status { display: inline-flex; align-items: center; gap: 8px; background: var(--butter-soft); color: #7A5B00; font-weight: 700; font-size: 14px; padding: 7px 14px; border-radius: 999px; }
+		.status i { width: 8px; height: 8px; border-radius: 50%; background: #E0A800; display: block; }
+		.hero h1 { font-size: min(50px, 8.3cqi); line-height: 1.32; margin: 22px 0 0; }
+		.hero h1 .line { display: block; white-space: nowrap; }
+		.lead .ln { display: block; white-space: nowrap; }
+		.lead { font-size: min(19px, 4.2vw); font-weight: 600; color: var(--ink-2); margin-top: 18px; max-width: 26em; line-height: 1.55; }
+		.checks { list-style: none; padding: 0; margin: 28px 0 32px; display: grid; gap: 10px; }
+		.checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; color: var(--ink); }
+		.checks svg { flex: none; margin-top: 4px; }
+		.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+		.hero-note { font-size: 14px; color: var(--ink-2); margin-top: 14px; }
+
+		/* 첫 화면 그림: 알바 공고 + 승인 알림 */
+		.stage { position: relative; min-height: 520px; }
+		.post {
+			cursor: pointer; position: absolute; left: 0; top: 18px; width: 82%;
+			background: #fff; border-radius: var(--r-lg); border: 2px solid var(--ink);
+			padding: 24px 24px 22px; box-shadow: 8px 8px 0 var(--ink);
+		}
+		.post-top { display: flex; align-items: center; gap: 12px; }
+		.shop { width: 48px; height: 48px; border-radius: 14px; background: var(--green-soft); display: grid; place-items: center; flex: none; }
+		.post-name { font-weight: 800; font-size: 17px; line-height: 1.3; }
+		.post-meta { font-size: 13px; color: var(--ink-2); }
+		.post-title { font-size: 21px; font-weight: 800; margin: 18px 0 12px; line-height: 1.35; }
+		.post-rows { display: grid; gap: 6px; font-size: 15px; }
+		.post-rows div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+		.post-rows span:first-child { color: var(--ink-2); }
+		.post-rows b { font-weight: 700; }
+		.ghost { position: absolute; width: 58%; background: #fff; border: 1.5px solid var(--line); border-radius: 20px; padding: 16px 18px; color: #8C9A92; font-size: 14px; }
+		.ghost b { display: block; color: #6B7A72; font-size: 15px; margin-bottom: 4px; }
+		.ghost .bar { height: 8px; border-radius: 4px; background: #EEF2EF; margin-top: 8px; }
+		.ghost.g1 { right: 0; top: 0; }
+		.post { top: 112px !important; z-index: 2; padding-top: 50px !important; }
+		.tag {
+			position: absolute; left: -14px; top: -30px; z-index: 3;
+			display: flex; align-items: center; gap: 10px;
+			background: var(--green); color: #fff; border: 2px solid var(--ink); border-radius: 18px;
+			padding: 10px 18px 10px 12px; box-shadow: 4px 4px 0 var(--ink);
+			transform: rotate(-3deg); animation: stick .5s cubic-bezier(.2,1.6,.4,1) .4s both;
+		}
+		.tag-shield { width: 40px; height: 40px; border-radius: 12px; background: var(--butter); display: grid; place-items: center; flex: none; }
+		.tag b { display: block; font-family: "Jua", sans-serif; font-weight: 400; font-size: 22px; line-height: 1.15; white-space: nowrap; }
+		.tag small { display: block; font-size: 12px; font-weight: 700; color: #D9F5E5; margin-top: 2px; white-space: nowrap; }
+		.tag-sm { position: static; display: inline-flex; align-self: flex-start; transform: rotate(-2deg); animation: none; padding: 8px 14px 8px 9px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+		.tag-sm .tag-shield { width: 32px; height: 32px; border-radius: 10px; }
+		.tag-sm b { font-size: 18px; }
+		.tag-sm small { font-size: 11px; }
+		@keyframes stick { from { transform: rotate(-14deg) scale(1.6); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
+
+		.notice {
+			position: absolute; right: 0; bottom: 0; z-index: 4; width: 72%;
+			background: var(--ink); color: #fff; border-radius: 24px; padding: 18px 18px 16px;
+			box-shadow: 0 18px 40px rgba(28,42,36,.25);
+		}
+		.notice-head { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #B9C8C0; }
+		.notice-head .ago { margin-left: auto; }
+		.notice-head .dot { width: 20px; height: 20px; border-radius: 6px; background: var(--green); display: grid; place-items: center; }
+		.notice-title { font-weight: 800; font-size: 17px; margin: 8px 0 2px; }
+		.notice-body { font-size: 14px; color: #D6E2DB; }
+		.notice-amount { font-size: 26px; font-weight: 800; margin: 8px 0 12px; letter-spacing: -0.02em; }
+		.notice-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+		.notice-btns span { text-align: center; padding: 10px; border-radius: 12px; font-weight: 700; font-size: 15px; background: #2E3E37; }
+		.notice-btns span.ok { background: var(--green); }
+
+		/* 섹션 공통 */
+		.sec { padding: 96px 0; }
+		.sec-wash { background: var(--wash); }
+		.sec h2 { font-size: clamp(30px, 4vw, 42px); line-height: 1.3; }
+		.sec .intro { font-size: 18px; color: var(--ink-2); margin-top: 14px; max-width: 34em; }
+
+		/* 서로의 니즈 */
+		.need h2 { text-align: center; }
+		.need-grid { position: relative; display: grid; grid-template-columns: 1fr 112px 1fr; grid-auto-flow: row dense; column-gap: 10px; row-gap: 18px; margin: 52px auto 0; max-width: 960px; align-items: center; background-image: repeating-linear-gradient(to bottom, #CFDDD5 0 6px, transparent 6px 12px); background-size: 2px calc(100% - 110px); background-position: center 100px; background-repeat: no-repeat; }
+		.need-grid .p-owner, .need-grid .b-owner { grid-column: 1; }
+		.need-grid .sit, .need-grid .sit-gap { grid-column: 2; }
+		.need-grid .p-alba, .need-grid .b-alba { grid-column: 3; }
+		.persona { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+		.p-owner { justify-self: end; flex-direction: row-reverse; text-align: right; }
+		.p-alba { justify-self: start; }
+		.avatar { width: 64px; height: 64px; flex: none; }
+		.persona small { display: inline-block; font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px; margin-bottom: 4px; }
+		.p-owner small { background: var(--butter); color: #5C4A00; }
+		.p-alba small { background: var(--green); color: #fff; }
+		.persona h3 { font-size: 21px; line-height: 1.35; }
+		.sit { position: relative; z-index: 1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 6px 12px 6px 9px; white-space: nowrap; box-shadow: 2px 2px 0 var(--ink); }
+		.bubble { position: relative; max-width: 100%; border-radius: 24px; padding: 15px 20px; font-size: 17px; font-weight: 500; line-height: 1.5; }
+		.b-owner { justify-self: end; background: var(--butter-soft); border-bottom-right-radius: 6px; }
+		.b-alba { justify-self: start; background: var(--green-soft); border-bottom-left-radius: 6px; }
+		.b-owner.hot { background: #FFEB99; font-weight: 700; }
+		.b-alba.hot { background: #C9EED8; font-weight: 700; }
+		.bubble .who-m { display: none; font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 2px; }
+		.bridge { position: relative; margin: 56px auto 0; max-width: 720px; background: var(--green); color: #fff; border-radius: var(--r-lg); padding: 40px 30px 28px; text-align: center; box-shadow: 0 5px 0 var(--green-deep); }
+		.bridge-icon { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); width: 52px; height: 52px; border-radius: 16px; background: var(--butter); border: 2px solid var(--ink); display: grid; place-items: center; box-shadow: 2px 2px 0 var(--ink); }
+		.bridge p { font-size: 17px; line-height: 1.6; color: #E3F6EA; }
+		.bridge p + p { margin-top: 8px; font-weight: 700; font-size: 19px; color: #fff; }
+		br.mo { display: none; }
+		.closing { text-align: center; font-family: "Jua", sans-serif; font-size: clamp(24px, 3vw, 32px); line-height: 1.4; margin-top: 48px; }
+
+		/* 이용 방법 */
+		.steps { list-style: none; padding: 0; margin: 48px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: step; }
+		.step { position: relative; background: #fff; border-radius: var(--r-lg); padding: 28px 24px 26px; border: 1px solid var(--line); }
+		.step-num { width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #fff; font-family: "Jua", sans-serif; font-size: 22px; display: grid; place-items: center; }
+		.step .when { display: block; font-size: 14px; font-weight: 700; color: var(--green-deep); margin-top: 18px; }
+		.step h3 { font-size: 24px; margin-top: 4px; line-height: 1.35; }
+		.step p { color: var(--ink-2); margin-top: 10px; font-size: 16px; }
+		.step-art { margin-top: 20px; background: var(--wash); border-radius: var(--r-md); padding: 14px; font-size: 14px; }
+		.mini-row { display: flex; justify-content: space-between; padding: 4px 0; }
+		.mini-row span:first-child { color: var(--ink-2); }
+		.mini-total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 800; }
+		.ping { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(28,42,36,.08); }
+		.ping span { flex: 1; font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+		.ping b { display: block; color: var(--ink); font-size: 14px; }
+		.ping em { font-style: normal; font-weight: 700; font-size: 13px; color: #fff; background: var(--green); border-radius: 10px; padding: 7px 10px; }
+		.who-tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--butter-soft); color: #7A5B00; margin-bottom: 6px; }
+
+		/* 혜택 */
+		.benefits { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 20px; row-gap: 20px; margin-top: 48px; }
+		.benefit { border-radius: var(--r-lg); padding: 30px 26px; display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+		.benefit > :first-child { align-self: center; justify-self: start; }
+		.benefit.b1 { background: var(--green-soft); }
+		.benefit.b2 { background: var(--butter-soft); }
+		.benefit.b3 { background: #EEF1FF; }
+		.benefit-icon { width: 56px; height: 56px; border-radius: 18px; background: #fff; display: grid; place-items: center; }
+		.benefit h3 { font-size: 24px; line-height: 1.35; margin-top: 20px; align-self: end; }
+		.benefit p { color: var(--ink-2); margin-top: 12px; font-size: 16px; }
+		.benefit .more { padding-top: 20px; align-self: end; }
+		.benefit button.toggle { font-family: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: #fff; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+		.benefit .detail { display: none; margin-top: 14px; font-size: 15px; color: var(--ink); background: rgba(255,255,255,.7); border-radius: var(--r-sm); padding: 14px; }
+		.benefit.open .detail { display: block; }
+		.mid-cta { margin-top: 44px; text-align: center; }
+
+		/* 알바생 화면 */
+		.alba { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+		.alba ul { list-style: none; padding: 0; margin: 30px 0 0; display: grid; gap: 18px; }
+		.alba li { display: flex; gap: 14px; }
+		.alba li .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--green-soft); display: grid; place-items: center; }
+		.alba li b { display: block; font-size: 18px; }
+		.alba li span { color: var(--ink-2); font-size: 16px; }
+		.phone { width: 300px; max-width: 100%; margin: 0 auto; background: var(--ink); border-radius: 44px; padding: 12px; box-shadow: 0 24px 50px rgba(28,42,36,.22); }
+		.screen { background: #fff; border-radius: 34px; padding: 26px 20px 22px; }
+		.screen-top { text-align: center; font-size: 13px; color: var(--ink-2); }
+		.paid { margin: 16px 0 18px; text-align: center; }
+		.paid-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--green); display: grid; place-items: center; margin: 0 auto 10px; }
+		.paid b { display: block; font-size: 15px; }
+		.paid strong { display: block; font-size: 30px; letter-spacing: -0.02em; margin-top: 2px; }
+		.slip { background: var(--wash); border-radius: 16px; padding: 14px; font-size: 14px; }
+		.slip-head { font-weight: 800; margin-bottom: 6px; }
+
+		/* 참고 사례 */
+		.ref { margin-top: 64px; border: 2px dashed var(--line); border-radius: var(--r-lg); padding: 26px 28px; display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; background: #fff; }
+		.ref-num { font-family: "Jua", sans-serif; font-size: 44px; line-height: 1; white-space: nowrap; }
+		.ref-num s { color: #9AA8A0; text-decoration-thickness: 3px; }
+		.ref-num em { font-style: normal; color: var(--green-deep); }
+		.ref p { font-size: 16px; }
+		.ref small { display: block; color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+
+		/* 자주 묻는 질문 */
+		.faq { max-width: 760px; margin: 40px auto 0; display: grid; gap: 12px; }
+		.faq details { background: #fff; border-radius: var(--r-md); border: 1px solid var(--line); }
+		.faq summary { list-style: none; cursor: pointer; padding: 20px 56px 20px 22px; font-weight: 700; font-size: 17px; position: relative; }
+		.faq summary::-webkit-details-marker { display: none; }
+		.faq summary::after { content: "+"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 400; color: var(--green); }
+		.faq details[open] summary::after { content: "−"; }
+		.faq details p { padding: 0 22px 20px; color: var(--ink-2); font-size: 16px; }
+		.center { text-align: center; }
+		.nw { white-space: nowrap; }
+		@media (min-width: 881px) { .apply .wrap > div:first-child { position: sticky; top: 96px; } }
+		.center .intro { margin-left: auto; margin-right: auto; }
+
+		/* 사전 신청 폼 */
+		.apply { background: var(--green); color: #fff; }
+		.apply .wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: start; }
+		.apply h2 { color: #fff; }
+		.apply .intro { color: #E3F6EA; }
+		.perks { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
+		.perks li { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+		.perks li i { width: 26px; height: 26px; border-radius: 50%; background: var(--butter); display: grid; place-items: center; flex: none; }
+		.form { background: #fff; color: var(--ink); border-radius: var(--r-lg); padding: 30px 28px; box-shadow: 0 6px 0 var(--green-deep); }
+		.field { margin-bottom: 20px; }
+		fieldset legend { display: block; font-weight: 700; font-size: 15px; margin-bottom: 8px; padding: 0; }
+		.field > label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 8px; padding: 0; }
+		.field .opt { color: var(--ink-2); font-weight: 500; }
+		fieldset { border: 0; margin: 0 0 20px; padding: 0; min-width: 0; }
+		input[type="email"], select, textarea {
+			width: 100%; font-family: inherit; font-size: 16px; color: var(--ink);
+			padding: 13px 14px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: #fff;
+		}
+		input[type="email"]:focus, select:focus, textarea:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 3px var(--green-soft); }
+		textarea { resize: vertical; min-height: 92px; }
+		.choices { display: grid; gap: 8px; }
+		.choice { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; cursor: pointer; font-size: 15px; }
+		.choice input { margin-top: 4px; accent-color: var(--green); }
+		.choice:has(input:checked) { border-color: var(--green); background: var(--green-soft); }
+		.agree { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); margin-bottom: 18px; cursor: pointer; }
+		.agree input { margin-top: 4px; accent-color: var(--green); }
+		.form .btn { width: 100%; }
+		.form-note { text-align: center; font-size: 13px; color: var(--ink-2); margin-top: 12px; }
+		.error { display: none; background: #FDECEC; color: #B4232A; font-size: 14px; font-weight: 600; border-radius: var(--r-sm); padding: 11px 14px; margin-bottom: 14px; }
+		.invalid { border-color: var(--red) !important; }
+
+		footer { padding: 36px 0 48px; font-size: 13px; color: var(--ink-2); }
+		footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+		/* 팝업 */
+		#popup { display: none; }
+		.simple-popup-content { background: #fff; border-radius: 24px; padding: 38px 28px 30px !important; width: calc(100% - 40px) !important; max-width: 400px !important; text-align: center; font-family: "Pretendard", sans-serif; }
+		.simple-popup-content .close::before { color: #9AA8A0; }
+		.pop-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--green); display: grid; place-items: center; margin: 0 auto 16px; }
+		.simple-popup-content h3 { font-size: 27px; line-height: 1.3; }
+		.simple-popup-content p { color: var(--ink-2); margin-top: 10px; font-size: 16px; }
+
+		/* 모바일 */
+		@media (max-width: 880px) {
+			body { font-size: 16px; }
+			.hero { padding: 24px 0 56px; }
+			.hero .wrap, .alba, .apply .wrap { grid-template-columns: 1fr; }
+			.stage { min-height: 430px; margin-top: 12px; }
+			.post { width: 90%; padding: 20px; }
+			.stage { min-height: 500px; }
+			.ghost { width: 72%; font-size: 13px; }
+			.tag b { font-size: 19px; }
+			.notice { width: 84%; }
+			.steps, .benefits { grid-template-columns: 1fr; }
+			.need-grid { grid-template-columns: 1fr; row-gap: 10px; }
+			.need-grid { background-image: none; }
+			.need-grid .p-owner, .need-grid .b-owner, .need-grid .sit, .need-grid .p-alba, .need-grid .b-alba { grid-column: 1; }
+			.need h2 { font-size: 26px; }
+			.sit-gap, .persona { display: none; }
+			br.pc { display: none; }
+			br.mo { display: inline; }
+			.sit { justify-self: start; margin-top: 16px; }
+			.bubble { font-size: 16px; }
+			.bubble .who-m { display: block; }
+			.b-owner { justify-self: start; border-bottom-right-radius: 24px; border-bottom-left-radius: 6px; margin-right: 24px; }
+				.b-alba { justify-self: end; border-bottom-left-radius: 24px; border-bottom-right-radius: 6px; margin-left: 24px; }
+				.bridge { padding: 38px 20px 24px; }
+			.bridge p { font-size: 15px; }
+			.bridge p + p { font-size: 17px; }
+			.sec { padding: 72px 0; }
+			.ref { grid-template-columns: 1fr; gap: 12px; padding: 22px; }
+			.ref-num { font-size: 36px; }
+			.alba .phone { order: 2; }
+			.form { padding: 24px 20px; }
+			.hide-m { display: none; }
+		}
+	</style>
+</head>
+<body>
+
+	<!-- 상단 바 -->
+	<header class="nav" id="nav">
+		<div class="wrap">
+			<a class="logo" href="https://jettaepay.netlify.app/#top" aria-label="제때페이 처음으로">
+				<span class="logo-mark" aria-hidden="true">
+					<svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="#FFE066" stroke="#1C2A24" stroke-width="1.5" stroke-linejoin="round"></path><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#1C2A24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+				</span>
+				제때페이
+			</a>
+			<a class="btn btn-sm go-form" href="https://jettaepay.netlify.app/#apply" data-event="cta_nav">사전 신청</a>
+		</div>
+	</header>
+
+	<main id="top">
+		<!-- 첫 화면 -->
+		<section class="hero" data-view="view_hero">
+			<div class="wrap">
+				<div class="hero-copy">
+					<span class="status"><i aria-hidden="true"></i>사전 신청 받는 중</span>
+					<h1><span class="line">알바생이 믿고 지원하는 가게,</span><span class="line">월급 제때 보장부터 시작하세요</span></h1>
+					<p class="lead"><span class="ln">오래 함께할 알바와의 첫 약속,</span><span class="ln">월급날은 제때페이가 시스템으로 지킬게요.</span></p>
+					<ul class="checks">
+						<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17A862" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>출퇴근은 알림을 누르면 위치 확인 후 기록돼요</li>
+						<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17A862" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>주휴수당까지 계산한 월급을 제때페이가 월급날 보내요</li>
+						<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17A862" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>사장님은 명세만 확인하고, 결제일은 직접 정해요</li>
+					</ul>
+					<div class="hero-cta">
+						<a class="btn go-form" href="https://jettaepay.netlify.app/#apply" data-event="cta_hero">사전 신청하고 첫 달 수수료 무료</a>
+						<a class="link" href="https://jettaepay.netlify.app/#how" data-event="hero_how">이용 방법 보기</a>
+					</div>
+					<p class="hero-note">카드 정보 없이 이메일만 남기면 돼요.</p>
+				</div>
+
+				<div class="stage" aria-label="다른 공고들 사이에서 월급 정확, 제때 보장 표시가 붙은 알바 공고와 월급 승인 요청 예시">
+					<div class="ghost g1" aria-hidden="true"><b>△△카페 주말 알바</b>급여 확실! 성실하신 분<div class="bar"></div><div class="bar" style="width:60%"></div></div>
+					<div class="post">
+						<div class="tag"><span class="tag-shield" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></span><span><b>월급 정확, 제때 보장</b><small>제때페이 사용 매장</small></span></div>
+						<div class="post-top">
+							<div class="shop" aria-hidden="true">
+								<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B6B3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"></path><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"></path><path d="M5 13v7h14v-7"></path><path d="M10 20v-4h4v4"></path></svg>
+							</div>
+							<div>
+								<div class="post-name">○○편의점 신촌점</div>
+								<div class="post-meta">알바 공고 예시</div>
+							</div>
+						</div>
+						<div class="post-title">평일 저녁 알바 구해요</div>
+						<div class="post-rows">
+							<div><span>시급</span><b>10,320원</b></div>
+							<div><span>근무</span><b>월~금 18:00~23:00</b></div>
+							<div><span>월급날</span><b>매달 10일</b></div>
+						</div>
+					</div>
+					<div class="notice">
+						<div class="notice-head"><span class="dot" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span>제때페이<span class="ago">11월 7일 오전 9:00</span></div>
+						<div class="notice-title">11월 급여 명세가 왔어요</div>
+						<div class="notice-body">알바생 3명, 9일까지 수정 없으면 자동 승인돼요</div>
+						<div class="notice-amount">2,846,400원</div>
+						<div class="notice-btns"><span>명세 보기</span><span class="ok">승인하기</span></div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 서로의 니즈 -->
+		<section class="sec need" id="need" data-view="view_need">
+			<div class="wrap">
+				<h2><span class="nw">알바생과의 신뢰,</span> <span class="nw">고민해보신 적 있으신가요?</span></h2>
+				<div class="need-grid">
+					<div class="persona p-owner"><svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#FFE066" stroke="#1C2A24" stroke-width="2"></circle><path d="M14 26c2-10 10-15 18-15s16 5 18 15z" fill="#17A862" stroke="#1C2A24" stroke-width="2" stroke-linejoin="round"></path><rect x="12" y="24" width="40" height="5" rx="2.5" fill="#0B6B3E" stroke="#1C2A24" stroke-width="2"></rect><circle cx="24" cy="38" r="2.6" fill="#1C2A24"></circle><circle cx="40" cy="38" r="2.6" fill="#1C2A24"></circle><ellipse cx="19" cy="44" rx="3.5" ry="2.2" fill="#FF9F87" opacity=".7"></ellipse><ellipse cx="45" cy="44" rx="3.5" ry="2.2" fill="#FF9F87" opacity=".7"></ellipse><path d="M27 45c2.5 3 7.5 3 10 0" fill="none" stroke="#1C2A24" stroke-width="2.4" stroke-linecap="round"></path></svg><div><small>사장님</small><h3>제대로 주고 있다는 걸 보여주고 싶어요</h3></div></div>
+					<span class="sit-gap" aria-hidden="true"></span>
+					<div class="persona p-alba"><svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#BDEBD0" stroke="#1C2A24" stroke-width="2"></circle><path d="M13 30c0-11 8.5-18 19-18s19 7 19 18c-6-5-12-7-19-7s-13 2-19 7z" fill="#1C2A24"></path><path d="M40 20c6 1 11 4 14 8" fill="none" stroke="#1C2A24" stroke-width="4" stroke-linecap="round"></path><circle cx="24" cy="39" r="2.6" fill="#1C2A24"></circle><circle cx="40" cy="39" r="2.6" fill="#1C2A24"></circle><ellipse cx="19" cy="45" rx="3.5" ry="2.2" fill="#FF9F87" opacity=".7"></ellipse><ellipse cx="45" cy="45" rx="3.5" ry="2.2" fill="#FF9F87" opacity=".7"></ellipse><path d="M27 46c2.5 3 7.5 3 10 0" fill="none" stroke="#1C2A24" stroke-width="2.4" stroke-linecap="round"></path></svg><div><small>알바생</small><h3>월급이 확실한 가게에서 일하고 싶어요</h3></div></div>
+					<span class="sit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4M10 12h5M10 16h5"></path></svg>공고</span>
+					<div class="bubble b-owner"><span class="who-m">사장님</span>제때 주는 가게여도 공고에는 남들과 같은 '급여 확실'밖에 쓸 게 없어요</div>
+					<div class="bubble b-alba"><span class="who-m">알바생</span>공고만 봐서는 월급이 확실한지 알 수 없어요</div>
+					<span class="sit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"></rect><path d="M9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M15 15h0"></path></svg>계산</span>
+					<div class="bubble b-owner"><span class="who-m">사장님</span>시간 계산, 주휴수당이 맞는지 매달 신경 쓰여요</div>
+					<div class="bubble b-alba"><span class="who-m">알바생</span>주휴수당이 제대로 들어왔는지 혼자 따져봐요</div>
+					<span class="sit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>월급날</span>
+					<div class="bubble b-owner hot"><span class="who-m">사장님</span>바쁜 날엔 월급 보내는 걸 깜빡하기도 해요</div>
+					<div class="bubble b-alba hot"><span class="who-m">알바생</span>하루만 늦어도 불안한데, 먼저 말 꺼내기는 어려워요</div>
+				</div>
+				<div class="bridge">
+					<span class="bridge-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></span>
+					<p>사장님은 보여줄 방법이,<br class="mo"> 알바생은 확인할 방법이 없었어요.</p>
+					<p>제때페이는 같은 기록을 두 사람에게 보여주고,<br class="pc"> 바쁜 날에도 그 기록대로 월급을 보내서 신뢰를 지켜요.</p>
+				</div>
+				<p class="closing">오래 일하고 싶은 가게는,<br>믿을 수 있는 월급날에서 시작해요.</p>
+			</div>
+		</section>
+
+		<!-- 이용 방법 -->
+		<section class="sec sec-wash" id="how" data-view="view_how">
+			<div class="wrap">
+				<h2>사장님이 하실 일은 <span class="nw">승인 한 번이에요</span></h2>
+				<p class="intro">계산, 주휴수당, 이체는 제때페이가 해요.</p>
+				<ol class="steps">
+					<li class="step">
+						<div class="step-num" aria-hidden="true">1</div>
+						<span class="when">매일</span>
+						<h3>출근 시간에 알림이 와요</h3>
+						<p>알바생이 알림을 누르면 앱이 가게 위치를 확인하고 출근과 퇴근을 기록해요.</p>
+						<div class="step-art">
+							<div class="ping"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B6B3E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span><b>출근 시간이에요</b>위치 확인 후 기록돼요</span><em>출근하기</em></div>
+						</div>
+					</li>
+					<li class="step">
+						<div class="step-num" aria-hidden="true">2</div>
+						<span class="when">월급날 3일 전</span>
+						<h3>계산된 명세가 와요</h3>
+						<p>확인하고 승인하면 끝이에요. 수정이 없으면 전날 자동 승인돼요.</p>
+						<div class="step-art">
+							<div class="mini-row"><span>기본급 (112시간)</span><b>1,155,840원</b></div>
+							<div class="mini-row"><span>주휴수당</span><b>206,400원</b></div>
+							<div class="mini-row mini-total"><span>김알바 님</span><b>1,362,240원</b></div>
+						</div>
+					</li>
+					<li class="step">
+						<div class="step-num" aria-hidden="true">3</div>
+						<span class="when">월급날</span>
+						<h3>제때페이가 월급을 보내요</h3>
+						<p>사장님이 정한 결제일에 카드로 결제해요.</p>
+						<div class="step-art">
+							<span class="who-tag">알바생 3명</span>
+							<div class="mini-row"><span>송금 완료</span><b>11월 10일 오전 10:00</b></div>
+						</div>
+					</li>
+				</ol>
+			</div>
+		</section>
+
+		<!-- 사장님 혜택 -->
+		<section class="sec" id="benefit" data-view="view_benefit">
+			<div class="wrap">
+				<h2>제때페이를 쓰는 가게는 이렇게 달라져요</h2>
+				<div class="benefits">
+					
+					<article class="benefit b2">
+						<div class="tag tag-sm" aria-hidden="true"><span class="tag-shield" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></span><span><b>월급 정확, 제때 보장</b><small>제때페이 사용 매장</small></span></div>
+						<h3>공고에 제때페이 사용 매장이라고 적으세요</h3>
+						<p>월급은 제때페이 시스템이 계산하고 월급날 보내요. 그래서 공고에 적힌 이 한 줄만으로, 알바생은 월급이 확실한 가게라는 걸 알 수 있어요.</p>
+						<div class="more">
+							<button type="button" class="toggle" data-event="benefit_badge" aria-expanded="false">자세히 보기</button>
+							<div class="detail">어느 구인 사이트 공고에나 적을 수 있고, 공고에 넣을 표시 이미지도 드려요.</div>
+						</div>
+					</article>
+					<article class="benefit b1">
+						<div class="benefit-icon" aria-hidden="true">
+							<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B6B3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"></path></svg>
+						</div>
+						<h3>계산하고 이체할 일이 없어져요</h3>
+						<p>근무시간과 주휴수당 계산, 알바생마다 하던 이체를 제때페이가 대신해요. 사장님은 월급날 3일 전에 온 명세를 확인하고 승인만 누르면 돼요.</p>
+						<div class="more">
+							<button type="button" class="toggle" data-event="benefit_time" aria-expanded="false">자세히 보기</button>
+							<div class="detail">대타나 시간 변경도 출퇴근 기록에 그대로 반영돼요.</div>
+						</div>
+					</article>
+					<article class="benefit b3">
+						<div class="benefit-icon" aria-hidden="true">
+							<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B4CC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="16" rx="2"></rect><rect x="13" y="4" width="8" height="16" rx="2"></rect><path d="M5.5 9h3M5.5 12.5h3M15.5 9h3M15.5 12.5h3"></path></svg>
+						</div>
+						<h3>월급 때문에 서로 의심할 일이 없어져요</h3>
+						<p>알바생도 사장님과 같은 출퇴근 기록과 명세를 보고, 월급은 월급날 제때페이가 보내요. 시간이 빠졌냐는 의심도, 월급이 언제 들어오냐는 재촉도 생기지 않아요.</p>
+						<div class="more">
+							<button type="button" class="toggle" data-event="benefit_clear" aria-expanded="false">자세히 보기</button>
+							<div class="detail">사장님이 금액을 고치면 고친 내용도 알바생에게 그대로 보여요.</div>
+						</div>
+					</article>
+				</div>
+				<div class="mid-cta">
+					<a class="btn go-form" href="https://jettaepay.netlify.app/#apply" data-event="cta_mid">사전 신청하고 첫 달 수수료 무료</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- 알바생 화면 -->
+		<section class="sec sec-wash" id="alba" data-view="view_alba">
+			<div class="wrap">
+				<div class="alba">
+					<div>
+						<h2>알바생은 서로 합의된 <span class="nw">기록대로 받아요</span></h2>
+						<p class="intro">같은 기록을 함께 확인하고, 확정된 월급을 제때페이가 보내요.</p>
+						<ul>
+							<li><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6B3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><div><b>출근 시간에 알림이 와요</b><span>누르면 위치를 확인하고 출퇴근이 기록돼요.</span></div></li>
+							<li><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6B3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg></span><div><b>사장님과 같은 명세를 봐요</b><span>주휴수당까지 다 나와요.</span></div></li>
+							<li><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6B3E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><div><b>월급은 월급날 들어와요</b><span>제때페이가 보내요.</span></div></li>
+						</ul>
+					</div>
+					<div class="phone" aria-label="알바생이 보는 월급 입금 화면 예시">
+						<div class="screen">
+							<div class="screen-top">11월 10일 (월) 오전 10:00</div>
+							<div class="paid">
+								<div class="paid-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></div>
+								<b>11월 월급이 들어왔어요</b>
+								<strong>1,362,240원</strong>
+							</div>
+							<div class="slip">
+								<div class="slip-head">○○편의점 신촌점 급여 명세</div>
+								<div class="mini-row"><span>근무시간</span><b>112시간</b></div>
+								<div class="mini-row"><span>기본급</span><b>1,155,840원</b></div>
+								<div class="mini-row"><span>주휴수당</span><b>206,400원</b></div>
+								<div class="mini-row mini-total"><span>받은 금액</span><b>1,362,240원</b></div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+			</div>
+		</section>
+
+		<!-- 자주 묻는 질문 -->
+		<section class="sec" id="faq" data-view="view_faq">
+			<div class="wrap center">
+				<h2>자주 묻는 질문</h2>
+			</div>
+			<div class="wrap">
+				<div class="faq">
+					<details data-event="faq_fee">
+						<summary>수수료는 얼마예요?</summary>
+						<p>출시 전에 안내드려요. 사전 신청하면 첫 달은 무료예요.</p>
+					</details>
+					<details data-event="faq_weekly">
+						<summary>주휴수당도 알아서 계산되나요?</summary>
+						<p>네. 주 15시간 이상이면 자동으로 들어가요.</p>
+					</details>
+					<details data-event="faq_late">
+						<summary>승인을 깜빡하면 어떻게 되나요?</summary>
+						<p>월급날 전날 기록대로 자동 승인돼서, 알바생 월급은 그대로 나가요.</p>
+					</details>
+					<details data-event="faq_who">
+						<summary>어떤 가게가 쓸 수 있나요?</summary>
+						<p>알바생을 고용한 사업자라면 업종 상관없이 쓸 수 있어요.</p>
+					</details>
+					<details data-event="faq_fail">
+						<summary>카드 결제가 안 되면 어떻게 되나요?</summary>
+						<p>알바생 월급은 이미 나가서 영향이 없어요. 다시 결제할 수 있게 안내드려요.</p>
+					</details>
+					<details data-event="faq_data">
+						<summary>출퇴근 기록과 급여 명세는 누가 볼 수 있나요?</summary>
+						<p>그 가게 사장님과 알바생 본인만 봐요.</p>
+					</details>
+				</div>
+			</div>
+		</section>
+
+		<!-- 사전 신청 -->
+		<section class="sec apply" id="apply" data-view="view_form">
+			<div class="wrap">
+				<div>
+					<h2>사전 신청하고<br>첫 달 수수료 무료로 시작하세요</h2>
+					<p class="intro">출시되면 가장 먼저 알려드려요.</p>
+					<ul class="perks">
+						<li><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></i>첫 달 수수료 무료</li>
+						<li><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></i>출시 알림을 가장 먼저 받아요</li>
+						<li><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1C2A24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></i>카드 정보는 지금 받지 않아요</li>
+					</ul>
+				</div>
+
+				<form class="form" id="apply-form" novalidate="" onsubmit="return false;">
+					<div class="error" id="form-error" role="alert"></div>
+
+					<div class="field">
+						<label for="submit-email">알림 받을 이메일</label>
+						<input id="submit-email" type="email" placeholder="example@email.com" autocomplete="email">
+					</div>
+
+					<div class="field">
+						<label for="submit-store">가게 업종</label>
+						<select id="submit-store">
+							<option value="">선택해 주세요</option>
+							<option value="편의점">편의점</option>
+							<option value="카페/디저트">카페/디저트</option>
+							<option value="음식점/주점">음식점/주점</option>
+							<option value="판매/매장">판매/매장</option>
+							<option value="학원/교육">학원/교육</option>
+							<option value="기타">기타</option>
+							<option value="운영 전">아직 가게를 운영하지 않아요</option>
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="submit-staff">함께 일하는 알바생 수 <span class="opt">(선택)</span></label>
+						<select id="submit-staff">
+							<option value="">선택 안 함</option>
+							<option value="1~2명">1~2명</option>
+							<option value="3~5명">3~5명</option>
+							<option value="6~10명">6~10명</option>
+							<option value="11명 이상">11명 이상</option>
+						</select>
+					</div>
+
+					<fieldset>
+						<legend>가장 기대되는 점 하나를 골라주세요</legend>
+						<div class="choices" id="expect-choices">
+							
+							
+							
+							
+						<label class="choice"><input type="radio" name="expect" value="clear">알바생과 같은 명세를 봐서 월급 다툼이 없어질 것 같아서</label><label class="choice"><input type="radio" name="expect" value="badge">공고에 제때페이 사용 매장이라고 적을 수 있어서</label><label class="choice"><input type="radio" name="expect" value="time">급여 계산과 이체를 안 해도 돼서</label><label class="choice"><input type="radio" name="expect" value="cash">알바 월급 결제일을 직접 정할 수 있어서</label></div>
+					</fieldset>
+
+					<div class="field">
+						<label for="submit-advice">바라는 점 <span class="opt">(선택)</span></label>
+						<textarea id="submit-advice" placeholder="이런 기능이 있으면 좋겠어요, 이런 점이 걱정돼요"></textarea>
+					</div>
+
+					<label class="agree"><input type="checkbox" id="submit-agree">출시 알림용 이메일 수집에 동의해요.</label>
+
+					<button class="btn" id="submit" type="button">사전 신청하기</button>
+					<p class="form-note">카드 정보는 받지 않아요.</p>
+				</form>
+			</div>
+		</section>
+	</main>
+
+	<footer>
+		<div class="wrap">
+			<span>제때페이</span>
+			<span></span>
+		</div>
+	</footer>
+
+	<!-- 신청 완료 팝업 (simple-popup) -->
+	<div id="popup">
+		<div class="pop-icon" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></div>
+		<h3>사전 신청이 완료됐어요</h3>
+		<p>출시되면 이메일로 가장 먼저 알려드릴게요.</p>
+	</div>
+
+	<script>
+		/* ========== 설정 ========== */
+		// Apps Script 웹 앱 배포 주소를 붙여넣으세요 (…/exec 로 끝나는 주소)
+		var addrScript = 'https://script.google.com/macros/s/AKfycbzm0Pa0XJfT5qTllaF7TTMx3dEPbdcjySpCtsh0FeahT-qPkYMblojOwDEKNL6Tf4Po/exec';
+		var READY = addrScript.indexOf('script.google.com') !== -1;
+
+		/* ========== 수업 코드: 쿠키 (고유 방문자) ========== */
+		function getCookieValue(name) {
+			const value = "; " + document.cookie;
+			const parts = value.split("; " + name + "=");
+			if (parts.length === 2) {
+				return parts.pop().split(";").shift();
+			}
+		}
+		function setCookieValue(name, value, days) {
+			let expires = "";
+			if (days) {
+				const date = new Date();
+				date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+				expires = "; expires=" + date.toUTCString();
+			}
+			document.cookie = name + "=" + (value || "") + expires + "; path=/";
+		}
+		function getUVfromCookie() {
+			const hash = Math.random().toString(36).substring(2, 8).toUpperCase();
+			const existingHash = getCookieValue("user");
+			if (!existingHash) {
+				setCookieValue("user", hash, 180);
+				return hash;
+			} else {
+				return existingHash;
+			}
+		}
+
+		/* ========== 수업 코드: 타임스탬프 ========== */
+		function padValue(value) {
+			return (value < 10) ? "0" + value : value;
+		}
+		function getTimeStamp() {
+			const date = new Date();
+			const year = date.getFullYear();
+			const month = date.getMonth() + 1;
+			const day = date.getDate();
+			const hours = date.getHours();
+			const minutes = date.getMinutes();
+			const seconds = date.getSeconds();
+			return `${padValue(year)}-${padValue(month)}-${padValue(day)} ${padValue(hours)}:${padValue(minutes)}:${padValue(seconds)}`;
+		}
+
+		/* ========== 수업 코드: UTM, 기기 ========== */
+		var queryString = location.search;
+		const urlParams = new URLSearchParams(queryString);
+		const utm = urlParams.get("utm");
+
+		var mobile = 'desktop';
+		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+			mobile = 'mobile';
+		}
+
+		/* ========== 전송 (axios GET, 데이터는 URL 인코딩) ========== */
+		function sendTo(table, obj) {
+			var data = JSON.stringify(obj);
+			if (!READY) { console.log('[미설정] ' + table, data); return Promise.resolve({ data: { success: true } }); }
+			return axios.get(addrScript + '?action=insert&table=' + table + '&data=' + encodeURIComponent(data));
+		}
+
+		var sentEvents = {};
+		function track(eventName, once) {
+			if (once && sentEvents[eventName]) return;
+			sentEvents[eventName] = true;
+			sendTo('tab_event', { id: getUVfromCookie(), event: eventName, time_stamp: getTimeStamp() })
+				.catch(function (e) { console.log('event 실패', e); });
+		}
+
+		$(document).ready(function () {
+			/* 방문 기록: IP를 받은 뒤 tab_master로 전송 (최대 2초 대기) */
+			var waited = 0;
+			(function sendVisit() {
+				if (ip === "null" && waited < 2000) { waited += 200; return setTimeout(sendVisit, 200); }
+				var data = {
+					"id": getUVfromCookie(),
+					"landingUrl": window.location.href,
+					"ip": ip,
+					"referer": document.referrer,
+					"time_stamp": getTimeStamp(),
+					"utm": utm,
+					"device": mobile
+				};
+				sendTo('tab_master', data)
+					.then(function (response) { console.log('visit', JSON.stringify(response.data)); })
+					.catch(function (error) { console.log('visit 실패', error); });
+			})();
+
+			/* 상단 바 그림자 */
+			$(window).on('scroll', function () {
+				$('#nav').toggleClass('scrolled', window.scrollY > 8);
+			});
+
+			/* 버튼 클릭 기록 */
+			$('[data-event^="cta_"], [data-event="hero_how"]').on('click', function () {
+				track($(this).data('event'), false);
+			});
+
+			/* 혜택 펼치기 */
+			$('.benefit .toggle').on('click', function () {
+				var $card = $(this).closest('.benefit');
+				var open = !$card.hasClass('open');
+				$card.toggleClass('open', open);
+				$(this).attr('aria-expanded', open).text(open ? '접기' : '자세히 보기');
+				if (open) track($(this).data('event'), true);
+			});
+
+			/* 자주 묻는 질문 펼치기 */
+			$('.faq details').on('toggle', function () {
+				if (this.open) track($(this).data('event'), true);
+			});
+
+			/* 섹션 노출 기록: 섹션이 화면 위쪽 60% 안에 1초 이상 머물면 1회
+			   (섹션 길이, 화면 크기와 무관 / 버튼 눌러 휙 지나간 섹션은 제외) */
+			if ('IntersectionObserver' in window) {
+				var viewTimers = {};
+				var io = new IntersectionObserver(function (entries) {
+					entries.forEach(function (en) {
+						var name = en.target.getAttribute('data-view');
+						if (en.isIntersecting) {
+							viewTimers[name] = setTimeout(function () { track(name, true); io.unobserve(en.target); }, 1000);
+						} else {
+							clearTimeout(viewTimers[name]);
+						}
+					});
+				}, { threshold: 0, rootMargin: '-80px 0px -40% 0px' });
+				$('[data-view]').not('[data-view="view_hero"]').each(function () { io.observe(this); });
+			}
+
+			/* 머문 시간: 화면을 보고 있는 동안만 셈 (바로 나갔는지, 읽고 나갔는지 구분) */
+			var seen = 0;
+			setInterval(function () {
+				if (document.visibilityState !== 'visible') return;
+				seen += 1;
+				if (seen === 10) track('stay_10s', true);
+				if (seen === 30) track('stay_30s', true);
+				if (seen === 60) track('stay_60s', true);
+			}, 1000);
+
+			/* 첫 화면 그림(공고, 승인 알림)을 눌러본 사람: 실제 기능에 대한 호기심 */
+			$('.post, .notice').on('click', function () { track('tap_hero_ui', true); });
+
+			/* 기대되는 점을 고르기만 해도 기록 (신청 안 한 사람의 가입 동기도 남김) */
+			$('#expect-choices').on('change', 'input', function () { track('pick_' + this.value, false); });
+
+			/* 선택지 순서 무작위 (순서 효과 제거) */
+			var $wrap = $('#expect-choices');
+			var items = $wrap.children().get();
+			for (var i = items.length - 1; i > 0; i--) {
+				var j = Math.floor(Math.random() * (i + 1));
+				var t = items[i]; items[i] = items[j]; items[j] = t;
+			}
+			$wrap.append(items);
+
+			/* 폼 입력 시작 */
+			$('#apply-form').find('input, select, textarea').on('focus change', function () { track('form_start', true); });
+
+			/* 신청 */
+			function showError(msg, sel) {
+				$('.invalid').removeClass('invalid');
+				$('#form-error').text(msg).show();
+				if (sel) $(sel).addClass('invalid').trigger('focus');
+			}
+			function validateEmail(email) {
+				var re = /^([\w-]+(?:\.[\w-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,6}(?:\.[a-z]{2})?)$/i;
+				return re.test(email);
+			}
+
+			$("#submit").on("click", function () {
+				const email = $.trim($("#submit-email").val());
+				const store = $("#submit-store").val();
+				const staff = $("#submit-staff").val();
+				const expect = $('input[name="expect"]:checked').val() || '';
+				const advice = $("#submit-advice").val();
+
+				if (email == '' || !validateEmail(email)) { track('err_email', false); showError("이메일 주소를 다시 확인해 주세요. 출시 알림을 이 주소로 보내드려요.", "#submit-email"); return; }
+				if (!store) { track('err_store', false); showError("가게 업종을 골라주세요.", "#submit-store"); return; }
+				if (!expect) { track('err_expect', false); showError("가장 기대되는 점을 하나 골라주세요.", "#expect-choices input:first"); return; }
+				if (!$('#submit-agree').is(':checked')) { track('err_agree', false); showError("이메일 수집에 동의해야 출시 알림을 보내드릴 수 있어요.", "#submit-agree"); return; }
+
+				$('#form-error').hide(); $('.invalid').removeClass('invalid');
+
+				var finalData = {
+					"id": getUVfromCookie(),
+					"email": email,
+					"store": store,
+					"staff": staff,
+					"expect": expect,
+					"advice": advice,
+					"time_stamp": getTimeStamp()
+				};
+
+				$.busyLoadFull("show", { background: "rgba(255,255,255,.75)", spinner: "circle-line", color: "#17A862" });
+				sendTo('tab_final', finalData)
+					.then(function (response) {
+						$.busyLoadFull("hide");
+						if (response.data && response.data.success === false) throw new Error(JSON.stringify(response.data));
+						track('form_submit', true);
+						$('#apply-form')[0].reset();
+						$.fn.simplePopup({ type: "html", htmlSelector: "#popup" });
+					})
+					.catch(function (error) {
+						$.busyLoadFull("hide");
+						console.log('신청 실패', error);
+						track('form_fail', false);
+						showError("신청이 저장되지 않았어요. 인터넷 연결을 확인하고 다시 눌러주세요.");
+					});
+			});
+		});
+	</script>
+
+
+<script async="" src="./index_files/hud" data-nf-variant="public" data-netlify-site-id="29531785-6c1b-4582-937b-3180fdc2b9ea" data-app-host="app.netlify.com" data-account-tier="free"></script>
+<iframe id="nl-badge-frame" title="Powered by Netlify" style="position: fixed; bottom: 0px; right: 0px; border: 0px; margin: 0px; padding: 0px; background: transparent; color-scheme: dark; z-index: 2147483645; width: 196px; height: 63px; clip-path: path(&quot;M 3 3 H 183 V 50 H 3 Z&quot;);" data-nl-ready="1" src="./index_files/saved_resource.html"></iframe></body></html>
