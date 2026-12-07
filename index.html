@@ -1605,6 +1605,53 @@
       const utm = new URLSearchParams(window.location.search).get('utm') || 'direct';
       apiCall({ action: 'insert', table: 'tab_event', data: { id: getVisitorId(), event: 'mvp_index_view', utm: utm } });
     });
+
+    // =========================================================================
+    // PHASE 2 ANALYTICS TRACKER (Dwell Time + Click Events -> tab_event)
+    // =========================================================================
+    (function initPhase2Tracker() {
+      const PAGE_NAME = 'index';
+      const urlUtm = new URLSearchParams(window.location.search).get('utm');
+      if (urlUtm) {
+        sessionStorage.setItem('jp_utm', urlUtm);
+      }
+      const activeUtm = urlUtm || sessionStorage.getItem('jp_utm') || 'direct';
+      const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+
+      function logEvent(eventName) {
+        if (typeof apiCall !== 'function' || typeof getVisitorId !== 'function') return;
+        apiCall({
+          action: 'insert',
+          table: 'tab_event',
+          data: {
+            id: getVisitorId(),
+            event: PAGE_NAME + ':' + eventName,
+            utm: activeUtm,
+            device: deviceType
+          }
+        });
+      }
+
+      // 1. Page view (skip index.html since it already logs mvp_index_view)
+      if (PAGE_NAME !== 'index') {
+        logEvent('page_view');
+      }
+
+      // 2. Dwell time tracking (10s, 30s, 60s)
+      setTimeout(() => logEvent('stay_10s'), 10000);
+      setTimeout(() => logEvent('stay_30s'), 30000);
+      setTimeout(() => logEvent('stay_60s'), 60000);
+
+      // 3. Button / Tab click tracking
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button, a');
+        if (!btn) return;
+        const label = (btn.innerText || btn.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (!label) return;
+        logEvent('click_' + label);
+      }, true);
+    })();
+
   </script>
 </body>
 </html>

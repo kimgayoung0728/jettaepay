@@ -2183,6 +2183,26 @@
         </div>
       `);
 
+      const waitlistSaved = localStorage.getItem('jp_worker_waitlist_email') || '';
+      const waitlistSection = sectionWrap(`
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="t-h2 font-bold text-[#191F28]">정식 출시 알림 신청</h2>
+          <span class="t-caption font-bold text-[#0D9488]">출시 소식</span>
+        </div>
+        <p class="t-caption text-[#8B95A1] mb-3.5">제때페이가 정식 출시되면 입력하신 이메일로 가장 먼저 알려드려요.</p>
+        ${waitlistSaved ? `
+          <div class="p-3.5 rounded-xl bg-[#F0FDFA] text-[#0D9488] t-sub font-bold flex items-center justify-between">
+            <span>신청 완료 (${waitlistSaved})</span>
+            <button type="button" onclick="localStorage.removeItem('jp_worker_waitlist_email'); renderMyPage();" class="t-caption underline font-semibold text-[#0D9488]/80">변경</button>
+          </div>
+        ` : `
+          <div class="flex gap-2">
+            <input id="workerWaitlistEmail" type="email" placeholder="이메일 주소 입력" class="flex-1 h-[46px] px-3.5 rounded-xl bg-[#F2F4F6] t-sub font-semibold text-[#191F28] outline-none" />
+            <button type="button" onclick="submitWorkerWaitlist()" class="tap-scale px-4 h-[46px] rounded-xl bg-[#0D9488] text-white t-sub font-bold shrink-0">알림 신청</button>
+          </div>
+        `}
+      `);
+
       content.innerHTML = `
         <div class="p-4 space-y-3.5">
           <div class="px-1 flex items-center justify-between">
@@ -2192,9 +2212,34 @@
           ${storeSection}
           ${accountSection}
           ${notifySection}
+          ${waitlistSection}
           ${demoSection}
         </div>
       `;
+    }
+
+    function submitWorkerWaitlist() {
+      const input = document.getElementById('workerWaitlistEmail');
+      const email = (input?.value || '').trim();
+      if (!email || !email.includes('@')) {
+        showToast('올바른 이메일 주소를 입력해 주세요');
+        return;
+      }
+      const parts = email.split('@');
+      const masked = parts[0].slice(0, 2) + '***@' + parts[1];
+      localStorage.setItem('jp_worker_waitlist_email', masked);
+      apiCall({
+        action: 'insert',
+        table: 'tab_event',
+        data: {
+          id: getVisitorId(),
+          event: 'waitlist_worker:' + masked,
+          utm: new URLSearchParams(window.location.search).get('utm') || 'direct',
+          device: /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop'
+        }
+      });
+      renderMyPage();
+      showToast('출시 알림 신청이 완료되었어요');
     }
 
     function triggerWorkerDemo(stage) {
@@ -2398,6 +2443,53 @@
     window.addEventListener('DOMContentLoaded', () => {
       renderApp();
     });
+
+    // =========================================================================
+    // PHASE 2 ANALYTICS TRACKER (Dwell Time + Click Events -> tab_event)
+    // =========================================================================
+    (function initPhase2Tracker() {
+      const PAGE_NAME = 'worker';
+      const urlUtm = new URLSearchParams(window.location.search).get('utm');
+      if (urlUtm) {
+        sessionStorage.setItem('jp_utm', urlUtm);
+      }
+      const activeUtm = urlUtm || sessionStorage.getItem('jp_utm') || 'direct';
+      const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+
+      function logEvent(eventName) {
+        if (typeof apiCall !== 'function' || typeof getVisitorId !== 'function') return;
+        apiCall({
+          action: 'insert',
+          table: 'tab_event',
+          data: {
+            id: getVisitorId(),
+            event: PAGE_NAME + ':' + eventName,
+            utm: activeUtm,
+            device: deviceType
+          }
+        });
+      }
+
+      // 1. Page view (skip index.html since it already logs mvp_index_view)
+      if (PAGE_NAME !== 'index') {
+        logEvent('page_view');
+      }
+
+      // 2. Dwell time tracking (10s, 30s, 60s)
+      setTimeout(() => logEvent('stay_10s'), 10000);
+      setTimeout(() => logEvent('stay_30s'), 30000);
+      setTimeout(() => logEvent('stay_60s'), 60000);
+
+      // 3. Button / Tab click tracking
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button, a');
+        if (!btn) return;
+        const label = (btn.innerText || btn.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (!label) return;
+        logEvent('click_' + label);
+      }, true);
+    })();
+
   </script>
 </body>
 </html>
