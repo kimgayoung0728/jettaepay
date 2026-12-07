@@ -1,0 +1,15 @@
+{
+  "name": "제때페이",
+  "short_name": "제때페이",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F2F4F6",
+  "theme_color": "#004D40",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135706.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

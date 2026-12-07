@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>제때페이 사장님</title>
+  <meta name="theme-color" content="#004D40" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    @font-face {
+      font-family: 'LINESeedKR';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_11-01@1.0/LINESeedKR-Rg.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'LINESeedKR';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_11-01@1.0/LINESeedKR-Bd.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --app-font: 'LINESeedKR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      --app-tracking: -0.02em;
+      --fs-hero: 34px;
+      --fs-h1: 22px;
+      --fs-h2: 19px;
+      --fs-body: 16.5px;
+      --fs-sub: 14.5px;
+      --fs-caption: 13px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--app-font);
+      letter-spacing: var(--app-tracking);
+      background-color: #E8ECEF;
+      color: #191F28;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background-color: #F2F4F6;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 480px) {
+      body {
+        padding: 20px 0;
+      }
+      .app-shell {
+        min-height: 840px;
+        max-height: 860px;
+        border-radius: 38px;
+        border: 8px solid #191F28;
+        box-shadow: 0 28px 64px -16px rgba(25, 31, 40, 0.28);
+        overflow: hidden;
+      }
+    }
+
+    .t-hero { font-size: var(--fs-hero); line-height: 1.2; letter-spacing: -0.035em; }
+    .t-h1 { font-size: var(--fs-h1); line-height: 1.3; }
+    .t-h2 { font-size: var(--fs-h2); line-height: 1.35; }
+    .t-body { font-size: var(--fs-body); line-height: 1.45; }
+    .t-sub { font-size: var(--fs-sub); line-height: 1.45; }
+    .t-caption { font-size: var(--fs-caption); line-height: 1.35; }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .tap-scale { transition: transform 0.12s ease, background-color 0.12s ease; }
+    .tap-scale:active { transform: scale(0.985); }
+
+    .receipt-dashed { border-top: 1.5px dashed #D1D6DB; }
+
+    .btn-primary-cta {
+      height: 54px;
+      border-radius: 15px;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary-cta:active { transform: scale(0.985); }
+
+    .sheet-overlay { transition: opacity 0.22s ease; }
+    .sheet-panel { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    #toast { transition: opacity 0.22s ease, transform 0.22s ease; }
+
+    #pushBanner {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    #pushBanner.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Realtime Push Notification Banner -->
+    <div id="pushBanner" onclick="handlePushBannerTap()" class="absolute top-3 left-3 right-3 z-50 -translate-y-[140%] opacity-0 pointer-events-none bg-[#191F28]/95 backdrop-blur-md text-white rounded-[20px] p-4 shadow-2xl cursor-pointer">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#004D40] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 28 28" fill="none">
+            <path d="M14 2L4.5 6V13.2C4.5 19.3 8.5 24.3 14 26C19.5 24.3 23.5 19.3 23.5 13.2V6L14 2Z" fill="#004D40" stroke="#FFD700" stroke-width="1.8"/>
+            <path d="M9.8 14.2L12.7 17.1L18.5 11.2" stroke="#FFD700" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[12px] font-bold text-[#80CBC4]">제때페이 알림</span>
+            <span class="text-[11px] text-white/60">방금 전</span>
+          </div>
+          <div id="pushTitle" class="text-[14.5px] font-bold text-white mt-0.5 leading-snug">알림 제목</div>
+          <div id="pushBody" class="text-[13px] text-white/80 mt-0.5 leading-snug">알림 내용</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Sticky Header -->
+    <header class="h-[58px] bg-white px-5 flex items-center justify-between shrink-0 z-20 border-b border-[#F2F4F6]">
+      <div class="flex items-center gap-2">
+        <svg class="w-6 h-6 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M14 2L4.5 6V13.2C4.5 19.3 8.5 24.3 14 26C19.5 24.3 23.5 19.3 23.5 13.2V6L14 2Z" fill="#004D40"/>
+          <path d="M9.8 14.2L12.7 17.1L18.5 11.2" stroke="#FFD700" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="t-h1 font-extrabold tracking-tight text-[#191F28]">제때페이</span>
+      </div>
+
+      <button type="button" onclick="openNotificationSheet()" class="tap-scale relative w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#F2F4F6] transition-colors" aria-label="알림 열기">
+        <svg class="w-6 h-6 text-[#191F28]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <span id="bellUnreadDot" class="w-2.5 h-2.5 rounded-full bg-[#F04452] absolute top-1.5 right-1.5 ring-2 ring-white"></span>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="appContent" class="flex-1 overflow-y-auto no-scrollbar pb-[88px]"></main>
+
+    <!-- Fixed 4-Tab Bottom Navigation (홈, 알바생, 달력, 설정) -->
+    <nav id="bottomNav" class="h-[68px] bg-white border-t border-[#E5E8EB] px-2 grid grid-cols-4 shrink-0 z-20"></nav>
+
+    <!-- Reusable Bottom Sheet Modal -->
+    <div id="sheetOverlay" onclick="closeSheet()" class="sheet-overlay hidden absolute inset-0 bg-black/45 z-40 opacity-0 flex items-end justify-center">
+      <div id="sheetPanel" onclick="event.stopPropagation()" class="sheet-panel w-full bg-white rounded-t-[26px] max-h-[88%] flex flex-col translate-y-full shadow-2xl overflow-hidden">
+        <div class="w-10 h-1 bg-[#D1D6DB] rounded-full mx-auto mt-3 mb-1 shrink-0"></div>
+        <div id="sheetContent" class="px-5 pt-3 pb-7 overflow-y-auto no-scrollbar"></div>
+      </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="absolute bottom-[82px] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 bg-[#191F28] text-white t-sub font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
+      <svg class="w-4 h-4 text-[#00BFA5] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+      </svg>
+      <span id="toastText">처리가 완료되었어요</span>
+    </div>
+  </div>
+
+  <script>
+
+    // =========================================================================
+    // BACKEND API CONNECTOR (Google Apps Script)
+    // =========================================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbw-49EygA9PcbPlqzBiXHoJ3quJXP8qTdauQJBuhNadyqi29cy7Ae03J-SEmOZWeu_p/exec";
+
+    async function apiCall(params) {
+      try {
+        const qs = new URLSearchParams();
+        Object.keys(params).forEach(k => {
+          const v = params[k];
+          if (v !== undefined && v !== null) {
+            qs.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+          }
+        });
+        const res = await fetch(API_URL + "?" + qs.toString(), { method: "GET" });
+        return await res.json();
+      } catch (err) {
+        console.warn("API 호출 실패(오프라인/로컬 폴백):", err);
+        return { success: false, error: err.message };
+      }
+    }
+
+    function getVisitorId() {
+      let vid = localStorage.getItem("jp_visitor_id");
+      if (!vid) {
+        vid = "JP" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        localStorage.setItem("jp_visitor_id", vid);
+      }
+      return vid;
+    }
+
+    // =========================================================================
+    // CONSTANTS & STATE (Today = 2026-12-07 Monday, Aligned with Worker App)
+    // =========================================================================
+    const TODAY_DAY = 7;
+    const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+    const TIME_OPTIONS = [
+      '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
+      '13:00', '14:00', '15:00', '16:00', '17:00', '18:00',
+      '19:00', '20:00', '21:00', '22:00', '23:00'
+    ];
+
+    const CHEVRON_SVG = `<svg class="w-4 h-4 text-[#B0B8C1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+    const CHEVRON_WHITE_SVG = `<svg class="w-5 h-5 text-white/75 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+    const BACK_CHEVRON_SVG = `<svg class="w-5 h-5 text-[#191F28] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>`;
+
+    const PASTEL_PALETTES = [
+      { dot: '#2DD4BF', bg: '#CCFBF1', text: '#115E59' },
+      { dot: '#818CF8', bg: '#E0E7FF', text: '#3730A3' },
+      { dot: '#F472B6', bg: '#FCE7F3', text: '#9D174D' },
+      { dot: '#FBBF24', bg: '#FEF3C7', text: '#92400E' },
+      { dot: '#60A5FA', bg: '#DBEAFE', text: '#1E40AF' },
+      { dot: '#A78BFA', bg: '#EDE9FE', text: '#5B21B6' }
+    ];
+
+    const state = {
+      activeTab: 'home',
+      selectedDay: 7,
+      billingDay: 20,
+      storeName: '신촌 모닝브루',
+      storeAddress: '서울 서대문구 연세로 24, 1층',
+      gpsRadius: 100,
+      registeredCard: {
+        company: '현대카드',
+        maskedNumber: '4512-****-****-8821'
+      },
+      cardTypeTemp: 'personal',
+      autoApproveEnabled: true,
+      fullLogStatusFilter: 'all',
+      fullLogStaffFilter: 'all',
+      addWorkerDays: ['월', '수', '금'],
+      editFixedDays: [],
+
+      workers: [
+        {
+          id: 1,
+          name: '김민수',
+          shortName: '민수',
+          color: '#2DD4BF',
+          pastelBg: '#CCFBF1',
+          pastelText: '#115E59',
+          wage: 10320,
+          payday: 10,
+          fixedDays: ['월', '수', '금'],
+          fixedStart: '14:00',
+          fixedEnd: '18:00',
+          regularHours: 36,
+          extraHours: 4,
+          plannedHours: 16,
+          holidayPay: 99070,
+          accumulatedPay: 412800,
+          expectedPay: 676990,
+          endScheduledDate: null,
+          pastPayslips: [
+            {
+              month: '2026년 11월',
+              paidDate: '2026년 11월 10일 지급 완료',
+              regularHours: 48,
+              regularPay: 495360,
+              extraHours: 4,
+              extraPay: 41280,
+              holidayPay: 99070,
+              total: 635710
+            },
+            {
+              month: '2026년 10월',
+              paidDate: '2026년 10월 10일 지급 완료',
+              regularHours: 48,
+              regularPay: 495360,
+              extraHours: 0,
+              extraPay: 0,
+              holidayPay: 99070,
+              total: 594430
+            }
+          ]
+        },
+        {
+          id: 2,
+          name: '이서연',
+          shortName: '서연',
+          color: '#818CF8',
+          pastelBg: '#E0E7FF',
+          pastelText: '#3730A3',
+          wage: 10800,
+          payday: 15,
+          fixedDays: ['화', '목', '토'],
+          fixedStart: '09:00',
+          fixedEnd: '14:00',
+          regularHours: 40,
+          extraHours: 0,
+          plannedHours: 20,
+          holidayPay: 64800,
+          accumulatedPay: 432000,
+          expectedPay: 712800,
+          endScheduledDate: null,
+          pastPayslips: [
+            {
+              month: '2026년 11월',
+              paidDate: '2026년 11월 15일 지급 완료',
+              regularHours: 60,
+              regularPay: 648000,
+              extraHours: 5,
+              extraPay: 54000,
+              holidayPay: 129600,
+              total: 831600
+            }
+          ]
+        },
+        {
+          id: 3,
+          name: '박민지',
+          shortName: '민지',
+          color: '#F472B6',
+          pastelBg: '#FCE7F3',
+          pastelText: '#9D174D',
+          wage: 14500,
+          payday: 25,
+          fixedDays: ['목', '금', '일'],
+          fixedStart: '18:00',
+          fixedEnd: '22:00',
+          regularHours: 32,
+          extraHours: 4,
+          plannedHours: 16,
+          holidayPay: 116000,
+          accumulatedPay: 522000,
+          expectedPay: 870000,
+          endScheduledDate: null,
+          pastPayslips: [
+            {
+              month: '2026년 11월',
+              paidDate: '2026년 11월 25일 지급 완료',
+              regularHours: 48,
+              regularPay: 696000,
+              extraHours: 4,
+              extraPay: 58000,
+              holidayPay: 139200,
+              total: 893200
+            }
+          ]
+        }
+      ],
+
+      approvals: [
+        {
+          id: 'apr-1',
+          type: 'payslip',
+          badge: '급여 명세',
+          workerId: 1,
+          workerName: '김민수',
+          title: '김민수 12월 급여 명세',
+          sub: '560,020원 / 12월 10일 지급',
+          timeAgo: '10분 전',
+          amount: 560020,
+          payslip: {
+            month: '2026년 12월',
+            payDate: '2026년 12월 10일',
+            regularHours: 40,
+            regularPay: 412800,
+            extraHours: 5,
+            extraPay: 51600,
+            holidayPay: 95620,
+            total: 560020
+          }
+        },
+        {
+          id: 'apr-2',
+          type: 'work',
+          badge: '추가 근무',
+          workerId: 2,
+          workerName: '이서연',
+          title: '이서연 12/6 추가 근무',
+          sub: '09:00 ~ 11:00 / 주휴수당 변동',
+          timeAgo: '24분 전',
+          amount: 42240,
+          workDetail: {
+            day: 6,
+            start: '09:00',
+            end: '11:00',
+            dateLabel: '12/6 (일)',
+            dateText: '2026년 12월 6일 (일)',
+            timeText: '09:00 ~ 11:00 (2시간)',
+            reason: '주말 오전 단체 주문 대응으로 2시간 추가 근무했습니다.',
+            baseAddedPay: 21600,
+            holidayTriggered: true,
+            holidayAddedPay: 20640,
+            holidayNote: '주 15시간 충족으로 주휴수당 +20,640원 추가 발생',
+            prevExpected: 712800,
+            nextExpected: 755040
+          }
+        },
+        {
+          id: 'apr-3',
+          type: 'attendance',
+          badge: '근무일지',
+          workerId: 3,
+          workerName: '박민지',
+          logId: 'wl-1',
+          title: '박민지 12/6 출퇴근 기록',
+          sub: '09:00 ~ 13:00 (4시간)',
+          timeAgo: '42분 전'
+        },
+        {
+          id: 'apr-4',
+          type: 'general',
+          badge: '일반 요청',
+          workerId: 1,
+          workerName: '김민수',
+          title: '김민수 1월 2주 휴가 요청',
+          sub: '가족 여행 일정으로 휴가 조율 요청',
+          timeAgo: '1시간 전',
+          generalDetail: {
+            title: '1월 2주 휴가 요청드립니다',
+            body: '1월 중순 가족 여행 일정으로 2주 정도 자리를 비워야 할 것 같습니다. 미리 대타 일정을 조율할 수 있을지 확인 부탁드립니다.'
+          }
+        }
+      ],
+
+      generalNotices: [
+        { id: 'n-1', title: '이서연님이 출근했어요', sub: '12/6 (일) 09:00 출근 완료', timeAgo: '어제 09:00' },
+        { id: 'n-2', title: '박민지님이 퇴근을 기록했어요', sub: '12/4 (금) 18:00 ~ 22:00 근무 완료', timeAgo: '12월 4일' }
+      ],
+
+      workLogs: [
+        { id: 'wl-1', day: 6, month: '2026년 12월', dateLabel: '12/6 (일)', start: '09:00', end: '13:00', hours: '4시간', workerId: 3, category: 'regular', status: 'pending', checkInTime: '08:58', checkInDist: 13, checkOutTime: '13:02', checkOutDist: 8 },
+        { id: 'wl-2', day: 5, month: '2026년 12월', dateLabel: '12/5 (토)', start: '09:00', end: '14:00', hours: '5시간', workerId: 2, category: 'regular', status: 'approved', checkInTime: '08:55', checkInDist: 11, checkOutTime: '14:04', checkOutDist: 15 },
+        { id: 'wl-3', day: 4, month: '2026년 12월', dateLabel: '12/4 (금)', start: '18:00', end: '22:00', hours: '4시간', workerId: 3, category: 'regular', status: 'approved', checkInTime: '17:57', checkInDist: 9, checkOutTime: '22:01', checkOutDist: 12 },
+        { id: 'wl-4', day: 4, month: '2026년 12월', dateLabel: '12/4 (금)', start: '14:00', end: '18:00', hours: '4시간', workerId: 1, category: 'regular', status: 'approved', checkInTime: '13:56', checkInDist: 18, checkOutTime: '18:03', checkOutDist: 14 },
+        { id: 'wl-5', day: 3, month: '2026년 12월', dateLabel: '12/3 (목)', start: '18:00', end: '22:00', hours: '4시간', workerId: 3, category: 'extra', reason: '저녁 피크타임 단체 손님 대응 및 마감 지원', status: 'approved', checkInTime: '17:59', checkInDist: 7, checkOutTime: '22:00', checkOutDist: 10 },
+        { id: 'wl-6', day: 3, month: '2026년 12월', dateLabel: '12/3 (목)', start: '09:00', end: '14:00', hours: '5시간', workerId: 2, category: 'regular', status: 'approved', checkInTime: '08:54', checkInDist: 16, checkOutTime: '14:02', checkOutDist: 11 },
+        { id: 'wl-7', day: 2, month: '2026년 12월', dateLabel: '12/2 (수)', start: '14:00', end: '18:00', hours: '4시간', workerId: 1, category: 'regular', status: 'approved', checkInTime: '13:58', checkInDist: 12, checkOutTime: '18:01', checkOutDist: 9 },
+        { id: 'wl-7b', day: 1, month: '2026년 12월', dateLabel: '12/1 (화)', start: '09:00', end: '14:00', hours: '5시간', workerId: 2, category: 'regular', status: 'approved', checkInTime: '08:56', checkInDist: 10, checkOutTime: '14:00', checkOutDist: 12 },
+        { id: 'wl-8', day: 30, month: '2026년 11월', dateLabel: '11/30 (월)', start: '14:00', end: '18:00', hours: '4시간', workerId: 1, category: 'regular', status: 'approved', checkInTime: '13:55', checkInDist: 14, checkOutTime: '18:02', checkOutDist: 10 },
+        { id: 'wl-8b', day: 29, month: '2026년 11월', dateLabel: '11/29 (일)', start: '18:00', end: '22:00', hours: '4시간', workerId: 3, category: 'regular', status: 'approved', checkInTime: '17:58', checkInDist: 11, checkOutTime: '22:03', checkOutDist: 9 },
+        { id: 'wl-9', day: 28, month: '2026년 11월', dateLabel: '11/28 (토)', start: '09:00', end: '14:00', hours: '5시간', workerId: 2, category: 'regular', status: 'approved', checkInTime: '08:57', checkInDist: 19, checkOutTime: '14:01', checkOutDist: 13 },
+        { id: 'wl-10', day: 27, month: '2026년 11월', dateLabel: '11/27 (금)', start: '14:00', end: '18:00', hours: '4시간', workerId: 1, category: 'regular', status: 'approved', checkInTime: '13:59', checkInDist: 8, checkOutTime: '18:00', checkOutDist: 11 },
+        { id: 'wl-11', day: 27, month: '2026년 11월', dateLabel: '11/27 (금)', start: '18:00', end: '22:00', hours: '4시간', workerId: 3, category: 'regular', status: 'approved', checkInTime: '17:56', checkInDist: 12, checkOutTime: '22:01', checkOutDist: 8 },
+        { id: 'wl-12', day: 26, month: '2026년 11월', dateLabel: '11/26 (목)', start: '09:00', end: '14:00', hours: '5시간', workerId: 2, category: 'regular', status: 'approved', checkInTime: '08:55', checkInDist: 15, checkOutTime: '14:02', checkOutDist: 10 },
+        { id: 'wl-13', day: 26, month: '2026년 11월', dateLabel: '11/26 (목)', start: '18:00', end: '22:00', hours: '4시간', workerId: 3, category: 'regular', status: 'approved', checkInTime: '17:55', checkInDist: 9, checkOutTime: '22:00', checkOutDist: 11 },
+        { id: 'wl-14', day: 25, month: '2026년 11월', dateLabel: '11/25 (수)', start: '14:00', end: '18:00', hours: '4시간', workerId: 1, category: 'regular', status: 'approved', checkInTime: '13:57', checkInDist: 10, checkOutTime: '18:02', checkOutDist: 12 },
+        { id: 'wl-21', day: 18, month: '2026년 11월', dateLabel: '11/18 (수)', start: '14:00', end: '18:00', hours: '4시간', workerId: 1, category: 'extra', reason: '오후 대타 요청으로 4시간 추가 근무', status: 'approved', checkInTime: '13:55', checkInDist: 14, checkOutTime: '18:04', checkOutDist: 11 }
+      ],
+
+      schedules: [
+        { id: 's-1', day: 2, workerId: 1, start: '14:00', end: '18:00', status: 'done' },
+        { id: 's-2', day: 3, workerId: 2, start: '09:00', end: '14:00', status: 'done' },
+        { id: 's-3', day: 3, workerId: 3, start: '18:00', end: '22:00', status: 'done' },
+        { id: 's-4', day: 4, workerId: 1, start: '14:00', end: '18:00', status: 'done' },
+        { id: 's-5', day: 4, workerId: 3, start: '18:00', end: '22:00', status: 'done' },
+        { id: 's-6', day: 5, workerId: 2, start: '09:00', end: '14:00', status: 'done' },
+        { id: 's-7', day: 6, workerId: 3, start: '18:00', end: '22:00', status: 'done' },
+        { id: 's-8', day: 7, workerId: 1, start: '14:00', end: '18:00', status: 'scheduled' },
+        { id: 's-9', day: 8, workerId: 2, start: '09:00', end: '14:00', status: 'scheduled' },
+        { id: 's-10', day: 9, workerId: 1, start: '14:00', end: '18:00', status: 'scheduled' },
+        { id: 's-11', day: 10, workerId: 2, start: '09:00', end: '14:00', status: 'scheduled' },
+        { id: 's-12', day: 10, workerId: 3, start: '18:00', end: '22:00', status: 'scheduled' },
+        { id: 's-13', day: 11, workerId: 1, start: '14:00', end: '18:00', status: 'scheduled' },
+        { id: 's-14', day: 11, workerId: 3, start: '18:00', end: '22:00', status: 'scheduled' },
+        { id: 's-15', day: 12, workerId: 2, start: '09:00', end: '14:00', status: 'scheduled' },
+        { id: 's-16', day: 13, workerId: 3, start: '18:00', end: '22:00', status: 'scheduled' },
+        { id: 's-17', day: 14, workerId: 1, start: '14:00', end: '18:00', status: 'scheduled' },
+        { id: 's-18', day: 15, workerId: 2, start: '09:00', end: '14:00', status: 'scheduled' },
+        { id: 's-19', day: 16, workerId: 1, start: '14:00', end: '18:00', status: 'scheduled' },
+        { id: 's-20', day: 17, workerId: 2, start: '09:00', end: '14:00', status: 'scheduled' },
+        { id: 's-21', day: 17, workerId: 3, start: '18:00', end: '22:00', status: 'scheduled' },
+        { id: 's-22', day: 18, workerId: 1, start: '14:00', end: '18:00', status: 'scheduled' },
+        { id: 's-23', day: 18, workerId: 3, start: '18:00', end: '22:00', status: 'scheduled' },
+        { id: 's-24', day: 19, workerId: 2, start: '09:00', end: '14:00', status: 'scheduled' },
+        { id: 's-25', day: 20, workerId: 3, start: '18:00', end: '22:00', status: 'scheduled' }
+      ]
+    };
+
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
+    let toastTimer = null;
+    let pushTimer = null;
+    let pushTapHandler = null;
+
+    function showPushBanner(title, body, onTap) {
+      const banner = document.getElementById('pushBanner');
+      document.getElementById('pushTitle').textContent = title;
+      document.getElementById('pushBody').textContent = body;
+      pushTapHandler = onTap || null;
+      banner.classList.add('show');
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        banner.classList.remove('show');
+      }, 5200);
+    }
+
+    function handlePushBannerTap() {
+      const banner = document.getElementById('pushBanner');
+      banner.classList.remove('show');
+      if (typeof pushTapHandler === 'function') {
+        const fn = pushTapHandler;
+        pushTapHandler = null;
+        fn();
+      }
+    }
+
+    function sectionWrap(innerHtml, extraClass = '') {
+      return `<section class="bg-white rounded-[22px] p-5 ${extraClass}">${innerHtml}</section>`;
+    }
+
+    function formatWon(num) {
+      return Number(num || 0).toLocaleString('ko-KR') + '원';
+    }
+
+    function getWorker(id) {
+      return state.workers.find(w => w.id === Number(id));
+    }
+
+    function getTotalExpectedPay() {
+      return state.workers.reduce((acc, w) => acc + (w.expectedPay || 0), 0);
+    }
+
+    function getTotalAccumulatedPay() {
+      return state.workers.reduce((acc, w) => acc + (w.accumulatedPay || 0), 0);
+    }
+
+    function getDayOfWeekLabel(decDay) {
+      const dow = (2 + (decDay - 1)) % 7;
+      return DAY_NAMES[dow];
+    }
+
+    function calcHoursText(start, end) {
+      const s = Number(start.split(':')[0]);
+      const e = Number(end.split(':')[0]);
+      return Math.max(1, e - s) + '시간';
+    }
+
+    function deduplicateSchedules() {
+      const seen = new Set();
+      state.schedules = state.schedules.filter(item => {
+        const key = `${item.day}-${item.workerId}-${item.start}-${item.end}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function renderTimeSelectOptions(selected) {
+      return TIME_OPTIONS.map(t => `<option value="${t}" ${t === selected ? 'selected' : ''}>${t}</option>`).join('');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    function copyTextSafe(str, successMsg) {
+      try {
+        const el = document.createElement('textarea');
+        el.value = str;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        showToast(successMsg || '복사했어요');
+      } catch (e) {
+        showToast('복사에 실패했어요');
+      }
+    }
+
+    // =========================================================================
+    // BOTTOM SHEET MODAL CONTROLLER
+    // =========================================================================
+    function openSheet(html) {
+      const overlay = document.getElementById('sheetOverlay');
+      const panel = document.getElementById('sheetPanel');
+      const content = document.getElementById('sheetContent');
+      content.innerHTML = html;
+      content.scrollTop = 0;
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        overlay.classList.remove('opacity-0');
+        overlay.classList.add('opacity-100');
+        panel.classList.remove('translate-y-full');
+        panel.classList.add('translate-y-0');
+      });
+    }
+
+    function closeSheet() {
+      const overlay = document.getElementById('sheetOverlay');
+      const panel = document.getElementById('sheetPanel');
+      overlay.classList.remove('opacity-100');
+      overlay.classList.add('opacity-0');
+      panel.classList.remove('translate-y-0');
+      panel.classList.add('translate-y-full');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 240);
+    }
+
+    function handleReturnAction(returnAction) {
+      if (!returnAction) {
+        closeSheet();
+        return;
+      }
+      const parts = returnAction.split(':');
+      const kind = parts[0];
+      if (kind === 'current') {
+        openCurrentSalaryReceiptModal(Number(parts[1]));
+      } else if (kind === 'storeSummary') {
+        openStorePayrollSummaryModal();
+      } else if (kind === 'approval') {
+        openApprovalDetailModal(parts[1]);
+      } else if (kind === 'past') {
+        openPastReceiptDetail(Number(parts[1]), Number(parts[2]));
+      } else if (kind === 'drill') {
+        const workerId = Number(parts[1]);
+        const category = parts[2];
+        const nestedReturn = parts.slice(3).join(':');
+        openReceiptWorkLogsModal(workerId, category, nestedReturn);
+      } else {
+        closeSheet();
+      }
+    }
+
+    // =========================================================================
+    // BOTTOM NAVIGATION (홈 / 알바생 / 달력 / 설정)
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      renderApp();
+    }
+
+    function renderBottomNav() {
+      const nav = document.getElementById('bottomNav');
+      const items = [
+        {
+          id: 'home',
+          label: '홈',
+          filled: `<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`,
+          outline: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`
+        },
+        {
+          id: 'workers',
+          label: '알바생',
+          filled: `<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`,
+          outline: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`
+        },
+        {
+          id: 'calendar',
+          label: '달력',
+          filled: `<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>`,
+          outline: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`
+        },
+        {
+          id: 'settings',
+          label: '설정',
+          filled: `<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>`,
+          outline: `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`
+        }
+      ];
+
+      nav.innerHTML = items.map(it => {
+        const active = it.id === state.activeTab;
+        return `
+          <button type="button" onclick="switchTab('${it.id}')" class="tap-scale flex flex-col items-center justify-center gap-0.5 ${active ? 'text-[#191F28]' : 'text-[#8B95A1]'}">
+            ${active ? it.filled : it.outline}
+            <span class="t-caption ${active ? 'font-bold' : 'font-medium'}">${it.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      const dot = document.getElementById('bellUnreadDot');
+      if (dot) dot.classList.toggle('hidden', state.approvals.length === 0);
+    }
+
+    function renderApp() {
+      renderBottomNav();
+      if (state.activeTab === 'home') renderHome();
+      else if (state.activeTab === 'calendar') renderCalendar();
+      else if (state.activeTab === 'workers') renderWorkers();
+      else if (state.activeTab === 'settings') renderSettings();
+    }
+
+    // =========================================================================
+    // NOTIFICATIONS & APPROVAL DETAILS
+    // =========================================================================
+    function openNotificationSheet() {
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">알림</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="mb-6">
+          <div class="t-sub font-bold text-[#6B7684] mb-2">확인이 필요해요 (${state.approvals.length}건)</div>
+          ${state.approvals.length === 0 ? `
+            <div class="py-6 text-center t-body text-[#8B95A1]">대기 중인 요청이 없어요</div>
+          ` : `
+            <div class="divide-y divide-[#F2F4F6]">
+              ${state.approvals.map(item => `
+                <button type="button" onclick="openApprovalDetailModal('${item.id}')" class="tap-scale w-full py-3.5 flex items-center justify-between gap-3 text-left">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 mb-0.5">
+                      <span class="t-caption font-bold text-[#004D40]">${item.badge}</span>
+                      <span class="t-caption text-[#8B95A1]">${item.timeAgo}</span>
+                    </div>
+                    <div class="t-body font-semibold text-[#191F28]">${item.title}</div>
+                    <div class="t-sub text-[#6B7684] mt-0.5">${item.sub}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="t-caption font-bold text-[#F04452] flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#F04452]"></span>대기중
+                    </span>
+                    ${CHEVRON_SVG}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <div>
+          <div class="t-sub font-bold text-[#6B7684] mb-2">일반 알림</div>
+          <div class="divide-y divide-[#F2F4F6]">
+            ${state.generalNotices.map(n => `
+              <div class="py-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="t-body font-semibold text-[#191F28]">${n.title}</div>
+                  <span class="t-caption text-[#8B95A1] shrink-0">${n.timeAgo}</span>
+                </div>
+                <div class="t-sub text-[#6B7684] mt-0.5">${n.sub}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    function openApprovalDetailModal(id) {
+      const item = state.approvals.find(a => a.id === id);
+      if (!item) return;
+
+      if (item.type === 'attendance') {
+        openWorkLogDetailModal(item.logId, item.id);
+        return;
+      }
+
+      if (item.type === 'payslip') {
+        const p = item.payslip;
+        openSheet(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="t-h1 font-bold text-[#191F28]">급여 명세서</h3>
+            <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+          </div>
+          <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-6">
+            <div class="flex items-center justify-between pb-4">
+              <div>
+                <div class="t-sub text-[#6B7684]">${p.month}</div>
+                <div class="t-h2 font-bold text-[#191F28] mt-0.5">${item.workerName}</div>
+              </div>
+              <span class="t-caption font-bold text-[#004D40]">${p.payDate} 지급</span>
+            </div>
+            <div class="receipt-dashed pt-4 space-y-2 t-body">
+              <button type="button" onclick="openReceiptWorkLogsModal(${item.workerId}, 'regular', 'approval:${item.id}')" class="tap-scale w-full py-1.5 flex items-center justify-between">
+                <span class="text-[#333D4B] font-medium flex items-center gap-1">정기 근무 (${p.regularHours}시간) ${CHEVRON_SVG}</span>
+                <span class="font-semibold tabular-nums">${formatWon(p.regularPay)}</span>
+              </button>
+              <button type="button" onclick="openReceiptWorkLogsModal(${item.workerId}, 'extra', 'approval:${item.id}')" class="tap-scale w-full py-1.5 flex items-center justify-between">
+                <span class="text-[#333D4B] font-medium flex items-center gap-1">추가 근무 (${p.extraHours}시간) ${CHEVRON_SVG}</span>
+                <span class="font-semibold tabular-nums">${formatWon(p.extraPay)}</span>
+              </button>
+              <div class="flex justify-between py-1"><span class="text-[#6B7684]">주휴수당</span><span class="font-semibold text-[#004D40] tabular-nums">${formatWon(p.holidayPay)}</span></div>
+              <div class="receipt-dashed pt-4 flex justify-between items-center">
+                <span class="t-h2 font-bold text-[#191F28]">합계 금액</span>
+                <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(p.total)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2.5">
+            <button type="button" onclick="openRejectReasonModal('${item.id}')" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">수정 요청</button>
+            <button type="button" onclick="approveItem('${item.id}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">승인하기</button>
+          </div>
+        `);
+      } else if (item.type === 'general') {
+        const g = item.generalDetail;
+        openSheet(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="t-h1 font-bold text-[#191F28]">일반 요청</h3>
+            <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+          </div>
+
+          <div class="divide-y divide-[#F2F4F6] t-body mb-6">
+            <div class="py-3 flex justify-between"><span class="text-[#6B7684]">유형</span><span class="font-bold text-[#004D40]">일반 요청</span></div>
+            <div class="py-3 flex justify-between"><span class="text-[#6B7684]">보낸 사람</span><span class="font-bold text-[#191F28]">${item.workerName}</span></div>
+            <div class="py-3 flex justify-between gap-4"><span class="text-[#6B7684] shrink-0">제목</span><span class="font-semibold text-[#191F28] text-right">${g.title}</span></div>
+            <div class="py-3">
+              <div class="t-sub text-[#6B7684] mb-1">내용</div>
+              <div class="t-body font-medium text-[#191F28] leading-relaxed">${g.body}</div>
+            </div>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button type="button" onclick="openRejectReasonModal('${item.id}')" class="btn-primary-cta flex-1 bg-[#FFE4E6] text-[#F04452]">반려</button>
+            <button type="button" onclick="approveItem('${item.id}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">승인</button>
+          </div>
+        `);
+      } else {
+        const d = item.workDetail;
+        const totalIncrease = d.nextExpected - d.prevExpected;
+        const prevPct = Math.round((d.prevExpected / d.nextExpected) * 100);
+        openSheet(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="t-h1 font-bold text-[#191F28]">추가 근무 요청</h3>
+            <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+          </div>
+
+          <div class="divide-y divide-[#F2F4F6] t-body mb-4">
+            <div class="py-2.5 flex justify-between"><span class="text-[#6B7684]">알바생</span><span class="font-bold text-[#191F28]">${item.workerName}</span></div>
+            <div class="py-2.5 flex justify-between"><span class="text-[#6B7684]">근무 날짜</span><span class="font-semibold text-[#191F28]">${d.dateText}</span></div>
+            <div class="py-2.5 flex justify-between"><span class="text-[#6B7684]">추가 시간</span><span class="font-bold text-[#004D40] tabular-nums">${d.timeText}</span></div>
+            <div class="py-2.5 flex justify-between"><span class="text-[#6B7684]">추가 근무 수당</span><span class="font-bold text-[#191F28] tabular-nums">+${formatWon(d.baseAddedPay)}</span></div>
+            <div class="py-2.5">
+              <div class="t-sub text-[#6B7684] mb-0.5">사유</div>
+              <div class="t-body font-medium text-[#191F28]">${d.reason}</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl p-3.5 mb-4 bg-[#E6F7F4]">
+            <div class="t-caption font-bold text-[#004D40] mb-0.5">주휴수당 추가 발생</div>
+            <div class="t-sub font-semibold text-[#191F28]">${d.holidayNote}</div>
+          </div>
+
+          <div class="rounded-2xl bg-[#F8F9FA] p-4 mb-6">
+            <div class="t-sub font-bold text-[#4E5968] mb-2">변경 후 예상 월급</div>
+            <div class="flex items-end justify-between mb-2.5">
+              <span class="t-caption text-[#6B7684] tabular-nums pb-0.5">기존 ${formatWon(d.prevExpected)}</span>
+              <div class="text-right">
+                <div class="t-h1 font-extrabold text-[#191F28] tabular-nums leading-tight">${formatWon(d.nextExpected)}</div>
+                <div class="t-sub font-extrabold text-[#00897B] tabular-nums mt-0.5">+${formatWon(totalIncrease)}</div>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[#E5E8EB] overflow-hidden flex">
+              <div class="h-full bg-[#191F28]" style="width:${prevPct}%;"></div>
+              <div class="h-full bg-[#00BFA5]" style="width:${100 - prevPct}%;"></div>
+            </div>
+            <div class="flex items-center gap-4 mt-2 t-caption font-medium text-[#6B7684]">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#191F28]"></span>기존 예상액</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#00BFA5]"></span>이번 변동분</span>
+            </div>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button type="button" onclick="openRejectReasonModal('${item.id}')" class="btn-primary-cta flex-1 bg-[#FFE4E6] text-[#F04452]">반려</button>
+            <button type="button" onclick="approveItem('${item.id}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">승인</button>
+          </div>
+        `);
+      }
+    }
+
+    function openRejectReasonModal(id) {
+      const item = state.approvals.find(a => a.id === id);
+      if (!item) return;
+      const isPayslip = item.type === 'payslip';
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openApprovalDetailModal('${item.id}')" class="w-8 h-8 -ml-1.5 rounded-full flex items-center justify-center hover:bg-[#F2F4F6]" aria-label="뒤로가기">
+              ${BACK_CHEVRON_SVG}
+            </button>
+            <h3 class="t-h1 font-bold text-[#191F28]">${isPayslip ? '수정 요청 사유' : '반려 사유 입력'}</h3>
+          </div>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <p class="t-sub text-[#6B7684] mb-4">${item.workerName}님에게 전달될 ${isPayslip ? '수정 요청' : '반려'} 사유를 입력해 주세요.</p>
+
+        <textarea id="rejectReasonInput" rows="4" placeholder="${isPayslip ? '예: 12/3 근무 시간이 1시간 더 계산되어 확인 부탁드려요.' : '예: 그날 주말 행사가 겹쳐 인원이 부족해요. 다른 날짜로 조율 가능할까요?'}" class="w-full p-4 rounded-2xl bg-[#F2F4F6] t-body text-[#191F28] outline-none resize-none mb-5"></textarea>
+
+        <button type="button" onclick="submitRejectWithReason('${item.id}')" class="btn-primary-cta w-full bg-[#F04452] text-white">
+          ${isPayslip ? '수정 요청 보내기' : '반려 사유 보내기'}
+        </button>
+      `);
+    }
+
+    function submitRejectWithReason(id) {
+      const idx = state.approvals.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      const item = state.approvals[idx];
+      const reason = document.getElementById('rejectReasonInput').value.trim();
+      if (!reason) {
+        showToast('사유를 입력해 주세요');
+        return;
+      }
+      if (item.sheetTable && item.sheetId) {
+        apiCall({ action: 'update_status', table: item.sheetTable, id: item.sheetId, status: 'rejected', reject_reason: reason });
+      }
+      state.approvals.splice(idx, 1);
+      closeSheet();
+      renderApp();
+      showToast(item.type === 'payslip'
+        ? `${item.workerName}님께 명세 수정 사유를 보냈어요`
+        : `${item.workerName}님 요청을 사유와 함께 반려했어요`);
+    }
+
+    function approveItem(id) {
+      const idx = state.approvals.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      const item = state.approvals[idx];
+      const w = getWorker(item.workerId);
+      let toastMsg = `${item.workerName}님 요청을 승인했어요`;
+
+      if (w) {
+        if (item.type === 'work') {
+          const d = item.workDetail;
+          w.accumulatedPay += d.baseAddedPay;
+          w.expectedPay = d.nextExpected;
+          w.extraHours += 2;
+          if (d.holidayTriggered) w.holidayPay += d.holidayAddedPay;
+          state.schedules.push({
+            id: 's-ext-' + Date.now(),
+            day: d.day,
+            workerId: w.id,
+            start: d.start,
+            end: d.end,
+            status: 'done'
+          });
+          deduplicateSchedules();
+          state.workLogs.unshift({
+            id: 'wl-ext-' + Date.now(),
+            day: d.day,
+            month: '2026년 12월',
+            dateLabel: d.dateLabel,
+            start: d.start,
+            end: d.end,
+            hours: '2시간',
+            workerId: w.id,
+            category: 'extra',
+            reason: d.reason,
+            status: 'approved',
+            checkInTime: '08:59',
+            checkInDist: 10,
+            checkOutTime: '11:02',
+            checkOutDist: 9
+          });
+          toastMsg = `${item.workerName}님 추가 근무를 승인해 달력과 일지에 반영했어요`;
+        } else if (item.type === 'payslip') {
+          w.accumulatedPay = item.amount;
+          const p = item.payslip;
+          if (!w.pastPayslips.some(ps => ps.month.startsWith(p.month))) {
+            w.pastPayslips.unshift({
+              month: `${p.month} (승인 완료)`,
+              paidDate: `${p.payDate} 지급 예정`,
+              regularHours: p.regularHours,
+              regularPay: p.regularPay,
+              extraHours: p.extraHours,
+              extraPay: p.extraPay,
+              holidayPay: p.holidayPay,
+              total: p.total
+            });
+          }
+          toastMsg = `${item.workerName}님 12월 명세를 승인해 명세 내역에 반영했어요`;
+        } else if (item.type === 'attendance') {
+          const log = state.workLogs.find(l => l.id === item.logId);
+          if (log) {
+            log.status = 'approved';
+            state.schedules.push({
+              id: 's-att-' + Date.now(),
+              day: log.day || 6,
+              workerId: w.id,
+              start: log.start,
+              end: log.end,
+              status: 'done'
+            });
+            deduplicateSchedules();
+          }
+          toastMsg = `${item.workerName}님 출퇴근 기록을 승인해 근무일지에 반영했어요`;
+        }
+      }
+      if (item.sheetTable && item.sheetId) {
+        apiCall({ action: 'update_status', table: item.sheetTable, id: item.sheetId, status: 'approved' });
+      }
+      state.approvals.splice(idx, 1);
+      closeSheet();
+      renderApp();
+      showToast(toastMsg);
+    }
+
+    // =========================================================================
+    // TAB 1: 홈 (Home)
+    // =========================================================================
+    function openStorePayrollSummaryModal() {
+      const totalExpected = getTotalExpectedPay();
+      const totalAccumulated = getTotalAccumulatedPay();
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">이번 달 급여 요약</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-5">
+          <div class="flex items-center justify-between pb-3.5">
+            <span class="t-sub text-[#6B7684]">12월 ${state.billingDay}일 결제 예정</span>
+            <span class="t-caption font-bold text-[#004D40]">알바생 ${state.workers.length}명</span>
+          </div>
+          <div class="receipt-dashed pt-3.5 space-y-2.5 t-body">
+            ${state.workers.map(w => `
+              <button type="button" onclick="openCurrentSalaryReceiptModal(${w.id}, 'storeSummary')" class="tap-scale w-full py-1.5 flex items-center justify-between text-left">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${w.color};"></span>
+                  <span class="font-semibold text-[#191F28]">${w.name}</span>
+                  <span class="t-caption text-[#8B95A1]">${w.payday}일 지급</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="font-bold text-[#191F28] tabular-nums">${formatWon(w.expectedPay)}</span>
+                  ${CHEVRON_SVG}
+                </div>
+              </button>
+            `).join('')}
+            <div class="receipt-dashed pt-4 flex justify-between items-center">
+              <span class="t-h2 font-bold text-[#191F28]">총 결제 예정액</span>
+              <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(totalExpected)}</span>
+            </div>
+            <div class="flex justify-between items-center pt-1">
+              <span class="t-sub text-[#6B7684]">현재 누적 급여</span>
+              <span class="t-body font-bold text-[#004D40] tabular-nums">${formatWon(totalAccumulated)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeSheet()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">닫기</button>
+          <button type="button" onclick="goToOwnerPayPage()" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">이번 달 급여 결제하기</button>
+        </div>
+      `);
+    }
+
+    function goToOwnerPayPage() {
+      window.location.href = './pay.html';
+    }
+
+    function openOwnerPayExecuteSheet() {
+      const totalExpected = getTotalExpectedPay();
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-extrabold text-[#191F28]">이번 달 급여 결제</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="bg-[#F8F9FA] rounded-[20px] p-5 space-y-2.5 t-sub mb-6">
+          <div class="flex justify-between">
+            <span class="text-[#6B7684]">정산 대상</span>
+            <span class="font-bold text-[#191F28]">알바생 ${state.workers.length}명 (12월 급여)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-[#6B7684]">결제 수단</span>
+            <span class="font-bold text-[#191F28] tabular-nums">${state.registeredCard.company} ${state.registeredCard.maskedNumber}</span>
+          </div>
+          <div class="pt-3 receipt-dashed flex justify-between items-center">
+            <span class="t-body font-bold text-[#191F28]">결제 금액</span>
+            <span class="t-h1 font-extrabold text-[#004D40] tabular-nums">${formatWon(totalExpected)}</span>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeSheet()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">취소</button>
+          <button type="button" onclick="completeOwnerTestPay()" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">${formatWon(totalExpected)} 결제하기</button>
+        </div>
+      `);
+    }
+
+    function completeOwnerTestPay() {
+      const total = getTotalExpectedPay();
+      state.generalNotices.unshift({
+        id: 'n-pay-' + Date.now(),
+        title: '12월 급여 정산 결제가 완료되었어요',
+        sub: `${state.registeredCard.company} ${formatWon(total)} 승인 완료`,
+        timeAgo: '방금 전'
+      });
+      closeSheet();
+      renderApp();
+      showToast(`12월 정산금 ${formatWon(total)} 결제를 완료했어요`);
+    }
+
+    function renderHome() {
+      const content = document.getElementById('appContent');
+      const totalExpected = getTotalExpectedPay();
+      const totalAccumulated = getTotalAccumulatedPay();
+      const approvedTop6Logs = state.workLogs.filter(l => l.status === 'approved').slice(0, 6);
+      const dDayCount = Math.max(0, state.billingDay - TODAY_DAY);
+
+      const heroHtml = `
+        <section onclick="openStorePayrollSummaryModal()" class="tap-scale cursor-pointer rounded-[22px] p-6 bg-[#004D40] text-white">
+          <div class="flex items-center justify-between gap-2">
+            <span class="t-sub font-medium text-white/75">12월 ${state.billingDay}일 결제 예정</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/15 t-caption font-bold text-[#FFD700]">D-${dDayCount}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 mt-1.5">
+            <div class="t-hero font-extrabold tabular-nums">
+              ${formatWon(totalExpected)}
+            </div>
+            ${CHEVRON_WHITE_SVG}
+          </div>
+          <div class="mt-4 pt-4 border-t border-white/15 flex items-center justify-between">
+            <span class="t-sub font-medium text-white/75">현재 누적 급여</span>
+            <span class="t-h2 font-bold text-[#80CBC4] tabular-nums">${formatWon(totalAccumulated)}</span>
+          </div>
+        </section>
+      `;
+
+      const approvalsHtml = sectionWrap(`
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="t-h2 font-bold text-[#191F28]">확인이 필요해요</h2>
+          ${state.approvals.length > 0 ? `<span class="t-sub font-bold text-[#F04452]">${state.approvals.length}건</span>` : ''}
+        </div>
+        ${state.approvals.length === 0 ? `
+          <div class="py-6 text-center">
+            <div class="t-body font-semibold text-[#4E5968]">확인할 요청이 없어요</div>
+            <div class="t-sub text-[#8B95A1] mt-1">승인된 급여는 월급날 자동으로 지급됩니다</div>
+          </div>
+        ` : `
+          <div class="divide-y divide-[#F2F4F6]">
+            ${state.approvals.map(item => `
+              <button type="button" onclick="openApprovalDetailModal('${item.id}')" class="tap-scale w-full py-3.5 flex items-center justify-between gap-3 text-left">
+                <div class="min-w-0">
+                  <div class="t-caption font-bold text-[#004D40] mb-0.5">${item.badge}</div>
+                  <div class="t-body font-semibold text-[#191F28]">${item.title}</div>
+                  <div class="t-sub text-[#6B7684] mt-0.5">${item.sub}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="t-caption font-bold text-[#F04452] flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#F04452]"></span>대기중
+                  </span>
+                  ${CHEVRON_SVG}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `}
+      `);
+
+      const logsHtml = sectionWrap(`
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="t-h2 font-bold text-[#191F28]">근무일지</h2>
+          <button type="button" onclick="openFullWorkLogModal()" class="t-sub font-semibold text-[#6B7684] flex items-center gap-0.5 py-1">
+            <span>전체 보기</span>
+            ${CHEVRON_SVG}
+          </button>
+        </div>
+
+        <div class="divide-y divide-[#F2F4F6]">
+          ${approvedTop6Logs.map(log => {
+            const w = getWorker(log.workerId);
+            if (!w) return '';
+            return `
+              <button type="button" onclick="openWorkLogDetailModal('${log.id}')" class="tap-scale w-full py-3.5 flex items-center justify-between gap-2 text-left">
+                <div>
+                  <div class="t-body font-semibold text-[#191F28] tabular-nums">
+                    ${log.dateLabel} ${log.start} ~ ${log.end}
+                  </div>
+                  <div class="t-sub text-[#8B95A1] mt-0.5 flex items-center gap-1.5">
+                    <span>${log.hours}</span>
+                    ${log.category === 'extra' ? `<span class="text-[#004D40] font-semibold">추가 근무</span>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="w-2 h-2 rounded-full" style="background:${w.color};"></span>
+                  <span class="t-body font-semibold text-[#333D4B]">${w.name}</span>
+                  ${CHEVRON_SVG}
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `);
+
+      content.innerHTML = `<div class="p-4 space-y-3.5">${heroHtml}${approvalsHtml}${logsHtml}</div>`;
+    }
+
+    // =========================================================================
+    // WORK LOG DETAIL & FULL LIST
+    // =========================================================================
+    function openWorkLogDetailModal(logId, linkedApprovalId = null, returnAction = null) {
+      const log = state.workLogs.find(l => l.id === logId);
+      if (!log) return;
+      const w = getWorker(log.workerId);
+      const isPending = log.status === 'pending';
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-1.5">
+            ${returnAction ? `
+              <button type="button" onclick="handleReturnAction('${returnAction}')" class="w-8 h-8 -ml-1.5 rounded-full flex items-center justify-center hover:bg-[#F2F4F6]" aria-label="뒤로가기">
+                ${BACK_CHEVRON_SVG}
+              </button>
+            ` : ''}
+            <h3 class="t-h1 font-bold text-[#191F28]">근무일지 상세</h3>
+          </div>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="divide-y divide-[#F2F4F6] t-body mb-6">
+          <div class="py-3 flex justify-between items-center">
+            <span class="text-[#6B7684]">날짜</span>
+            <span class="font-bold text-[#191F28]">${log.dateLabel}</span>
+          </div>
+          <div class="py-3 flex justify-between items-center">
+            <span class="text-[#6B7684]">알바생</span>
+            <span class="font-bold text-[#191F28] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full" style="background:${w.color};"></span>${w.name}
+            </span>
+          </div>
+          ${log.reason ? `
+            <div class="py-3">
+              <div class="t-sub text-[#6B7684] mb-0.5">추가 근무 사유</div>
+              <div class="t-body font-semibold text-[#191F28]">${log.reason}</div>
+            </div>
+          ` : ''}
+          <div class="py-3 flex justify-between items-center">
+            <span class="text-[#6B7684]">출근 위치인증</span>
+            <span class="font-semibold text-[#004D40] tabular-nums">${log.checkInTime} (반경 ${log.checkInDist}m)</span>
+          </div>
+          <div class="py-3 flex justify-between items-center">
+            <span class="text-[#6B7684]">퇴근 위치인증</span>
+            <span class="font-semibold text-[#004D40] tabular-nums">${log.checkOutTime} (반경 ${log.checkOutDist}m)</span>
+          </div>
+          <div class="py-3 flex justify-between items-center">
+            <span class="font-bold text-[#191F28]">총 근무시간</span>
+            <span class="t-h2 font-extrabold text-[#191F28] tabular-nums">${log.hours} (${log.start} ~ ${log.end})</span>
+          </div>
+        </div>
+
+        ${isPending ? `
+          <div class="flex gap-2.5">
+            <button type="button" onclick="openWorkLogEditModal('${log.id}')" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">기록 수정</button>
+            <button type="button" onclick="approveWorkLogFromDetail('${log.id}', '${linkedApprovalId || ''}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">승인하기</button>
+          </div>
+        ` : `
+          <button type="button" onclick="openWorkLogEditModal('${log.id}')" class="btn-primary-cta w-full bg-[#F2F4F6] text-[#191F28]">근무기록 수정하기</button>
+        `}
+      `);
+    }
+
+    function approveWorkLogFromDetail(logId, linkedApprovalId) {
+      const log = state.workLogs.find(l => l.id === logId);
+      if (log) {
+        log.status = 'approved';
+        state.schedules.push({
+          id: 's-att-' + Date.now(),
+          day: log.day || 6,
+          workerId: log.workerId,
+          start: log.start,
+          end: log.end,
+          status: 'done'
+        });
+        deduplicateSchedules();
+      }
+      if (linkedApprovalId) {
+        state.approvals = state.approvals.filter(a => a.id !== linkedApprovalId);
+      } else {
+        state.approvals = state.approvals.filter(a => !(a.type === 'attendance' && a.logId === logId));
+      }
+      closeSheet();
+      renderApp();
+      showToast('근무일지를 승인해 목록과 달력에 반영했어요');
+    }
+
+    function openWorkLogEditModal(logId) {
+      const log = state.workLogs.find(l => l.id === logId);
+      if (!log) return;
+      const w = getWorker(log.workerId);
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">근무기록 수정</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">출근 시간</label>
+            <select id="editLogStart" class="w-full h-[48px] px-3 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+              ${renderTimeSelectOptions(log.start)}
+            </select>
+          </div>
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">퇴근 시간</label>
+            <select id="editLogEnd" class="w-full h-[48px] px-3 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+              ${renderTimeSelectOptions(log.end)}
+            </select>
+          </div>
+        </div>
+
+        <p class="t-caption text-[#8B95A1] mb-5">${w.name}님 동의 후 수정된 기록이 급여에 반영됩니다.</p>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="deleteWorkLogRequest('${log.id}')" class="btn-primary-cta flex-1 bg-[#FFE4E6] text-[#F04452]">삭제 요청</button>
+          <button type="button" onclick="saveWorkLogEdit('${log.id}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">수정 요청 보내기</button>
+        </div>
+      `);
+    }
+
+    function saveWorkLogEdit(logId) {
+      const log = state.workLogs.find(l => l.id === logId);
+      if (!log) return;
+      log.start = document.getElementById('editLogStart').value;
+      log.end = document.getElementById('editLogEnd').value;
+      log.hours = calcHoursText(log.start, log.end);
+      closeSheet();
+      renderApp();
+      showToast('알바생에게 근무기록 수정 요청을 보냈어요');
+    }
+
+    function deleteWorkLogRequest(logId) {
+      state.workLogs = state.workLogs.filter(l => l.id !== logId);
+      closeSheet();
+      renderApp();
+      showToast('알바생에게 근무기록 삭제 요청을 보냈어요');
+    }
+
+    function setFullLogFilter(type, value) {
+      if (type === 'status') state.fullLogStatusFilter = value;
+      if (type === 'staff') state.fullLogStaffFilter = value;
+      openFullWorkLogModal();
+    }
+
+    function openFullWorkLogModal() {
+      const filtered = state.workLogs.filter(l => {
+        if (state.fullLogStatusFilter !== 'all' && l.status !== state.fullLogStatusFilter) return false;
+        if (state.fullLogStaffFilter !== 'all' && String(l.workerId) !== String(state.fullLogStaffFilter)) return false;
+        return true;
+      });
+      const months = ['2026년 12월', '2026년 11월'];
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">근무일지 전체</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+          <button type="button" onclick="setFullLogFilter('staff', 'all')" class="px-3 py-1.5 rounded-full t-caption font-bold shrink-0 ${state.fullLogStaffFilter === 'all' ? 'bg-[#191F28] text-white' : 'bg-[#F2F4F6] text-[#6B7684]'}">전체</button>
+          ${state.workers.map(w => `
+            <button type="button" onclick="setFullLogFilter('staff', '${w.id}')" class="px-3 py-1.5 rounded-full t-caption font-bold shrink-0 ${String(state.fullLogStaffFilter) === String(w.id) ? 'bg-[#191F28] text-white' : 'bg-[#F2F4F6] text-[#6B7684]'}">${w.name}</button>
+          `).join('')}
+        </div>
+
+        <div class="flex items-center gap-1.5 mb-5">
+          ${[
+            { key: 'all', label: '전체 상태' },
+            { key: 'approved', label: '승인 완료' },
+            { key: 'pending', label: '대기중' }
+          ].map(st => `
+            <button type="button" onclick="setFullLogFilter('status', '${st.key}')" class="px-3 py-1.5 rounded-lg t-caption font-bold ${state.fullLogStatusFilter === st.key ? 'bg-[#004D40] text-white' : 'bg-[#F2F4F6] text-[#6B7684]'}">${st.label}</button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-5">
+          ${months.map(m => {
+            const monthLogs = filtered.filter(l => l.month === m);
+            if (monthLogs.length === 0) return '';
+            return `
+              <div>
+                <div class="flex items-center justify-between pb-2 border-b border-[#E5E8EB] mb-1">
+                  <span class="t-sub font-bold text-[#191F28]">${m}</span>
+                  <span class="t-caption font-semibold text-[#8B95A1]">${monthLogs.length}건</span>
+                </div>
+                <div class="divide-y divide-[#F2F4F6]">
+                  ${monthLogs.map(log => {
+                    const w = getWorker(log.workerId);
+                    if (!w) return '';
+                    return `
+                      <button type="button" onclick="openWorkLogDetailModal('${log.id}')" class="tap-scale w-full py-3.5 flex items-center justify-between gap-2 text-left">
+                        <div>
+                          <div class="t-body font-semibold text-[#191F28] tabular-nums">${log.dateLabel} ${log.start} ~ ${log.end}</div>
+                          <div class="t-sub text-[#8B95A1] mt-0.5">${w.name} / ${log.hours}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <span class="t-caption font-bold ${log.status === 'approved' ? 'text-[#004D40]' : 'text-[#F04452]'}">${log.status === 'approved' ? '승인' : '대기중'}</span>
+                          ${CHEVRON_SVG}
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+          ${filtered.length === 0 ? `<div class="py-10 text-center t-body text-[#8B95A1]">조건에 맞는 근무일지가 없어요</div>` : ''}
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // TAB 2: 알바생 (Workers)
+    // =========================================================================
+    function renderWorkerToolbar(w) {
+      return `
+        <div class="grid grid-cols-4 border-t border-[#F2F4F6] pt-3 -mx-1">
+          <button type="button" onclick="openWageChangeModal(${w.id})" class="tap-scale py-2 rounded-xl hover:bg-[#F5F5F5] flex flex-col items-center gap-1 text-[#333D4B] transition-colors">
+            <svg class="w-5 h-5 text-[#004D40]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="t-caption font-semibold">시급 변경</span>
+          </button>
+          <button type="button" onclick="openFixedScheduleModal(${w.id})" class="tap-scale py-2 rounded-xl hover:bg-[#F5F5F5] flex flex-col items-center gap-1 text-[#333D4B] transition-colors">
+            <svg class="w-5 h-5 text-[#004D40]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span class="t-caption font-semibold">고정 스케줄</span>
+          </button>
+          <button type="button" onclick="openPayslipListModal(${w.id})" class="tap-scale py-2 rounded-xl hover:bg-[#F5F5F5] flex flex-col items-center gap-1 text-[#333D4B] transition-colors">
+            <svg class="w-5 h-5 text-[#004D40]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span class="t-caption font-semibold">명세 내역</span>
+          </button>
+          <button type="button" onclick="openEndWorkModal(${w.id})" class="tap-scale py-2 rounded-xl hover:bg-[#FFE4E6]/60 flex flex-col items-center gap-1 text-[#F04452] transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span class="t-caption font-semibold">근무 종료</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderWorkers() {
+      const content = document.getElementById('appContent');
+
+      const cardsHtml = state.workers.map(w => sectionWrap(`
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${w.color};"></span>
+              <h2 class="t-h2 font-bold text-[#191F28]">${w.name}</h2>
+              ${w.endScheduledDate ? `<span class="t-caption font-bold text-[#F04452]">종료 예정 ${w.endScheduledDate}</span>` : ''}
+            </div>
+            <div class="t-sub text-[#8B95A1] mt-1 tabular-nums">
+              시급 ${w.wage.toLocaleString()}원 / 매월 ${w.payday}일 지급
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="openCurrentSalaryReceiptModal(${w.id})" class="tap-scale w-full p-4 rounded-2xl bg-[#F8F9FA] flex items-center justify-between gap-3 text-left mb-4">
+          <div class="flex-1 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="t-sub font-medium text-[#6B7684]">현재 누적 급여</span>
+              <span class="t-body font-semibold text-[#4E5968] tabular-nums">${formatWon(w.accumulatedPay)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="t-sub font-semibold text-[#191F28]">이번 달 예상 급여</span>
+              <span class="t-h2 font-extrabold text-[#191F28] tabular-nums">${formatWon(w.expectedPay)}</span>
+            </div>
+          </div>
+          <div class="pl-2 flex items-center">${CHEVRON_SVG}</div>
+        </button>
+
+        ${renderWorkerToolbar(w)}
+      `)).join('');
+
+      content.innerHTML = `
+        <div class="p-4 space-y-3.5">
+          <div class="px-1">
+            <h1 class="t-h1 font-bold text-[#191F28]">알바생 관리 (${state.workers.length})</h1>
+          </div>
+          ${cardsHtml}
+          <div class="pt-1">
+            <button type="button" onclick="openAddWorkerModal()" class="btn-primary-cta w-full bg-[#004D40] text-white">
+              + 알바생 추가
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openCurrentSalaryReceiptModal(workerId, returnAction = null) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      const regularPay = w.regularHours * w.wage;
+      const extraPay = w.extraHours * w.wage;
+      const plannedPay = w.plannedHours * w.wage;
+      const total = regularPay + extraPay + plannedPay + w.holidayPay;
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-1.5">
+            ${returnAction ? `
+              <button type="button" onclick="handleReturnAction('${returnAction}')" class="w-8 h-8 -ml-1.5 rounded-full flex items-center justify-center hover:bg-[#F2F4F6]" aria-label="뒤로가기">
+                ${BACK_CHEVRON_SVG}
+              </button>
+            ` : ''}
+            <h3 class="t-h1 font-bold text-[#191F28]">이번 달 급여 요약</h3>
+          </div>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-6">
+          <div class="flex items-center justify-between pb-4">
+            <div class="t-h2 font-bold text-[#191F28]">${w.name}</div>
+            <span class="t-sub font-semibold text-[#6B7684]">매월 ${w.payday}일 지급</span>
+          </div>
+          <div class="receipt-dashed pt-4 space-y-2 t-body">
+            <button type="button" onclick="openReceiptWorkLogsModal(${w.id}, 'regular', 'current:${w.id}')" class="tap-scale w-full py-1.5 flex items-center justify-between">
+              <span class="text-[#333D4B] font-medium flex items-center gap-1">정기 근무 (${w.regularHours}시간) ${CHEVRON_SVG}</span>
+              <span class="font-semibold tabular-nums">${formatWon(regularPay)}</span>
+            </button>
+            <button type="button" onclick="openReceiptWorkLogsModal(${w.id}, 'extra', 'current:${w.id}')" class="tap-scale w-full py-1.5 flex items-center justify-between">
+              <span class="text-[#333D4B] font-medium flex items-center gap-1">추가 근무 (${w.extraHours}시간) ${CHEVRON_SVG}</span>
+              <span class="font-semibold tabular-nums">${formatWon(extraPay)}</span>
+            </button>
+            <div class="flex justify-between py-1"><span class="text-[#6B7684]">예정 근무 (${w.plannedHours}시간)</span><span class="font-semibold tabular-nums">${formatWon(plannedPay)}</span></div>
+            <div class="flex justify-between py-1"><span class="text-[#6B7684]">주휴수당</span><span class="font-semibold text-[#004D40] tabular-nums">${formatWon(w.holidayPay)}</span></div>
+            <div class="receipt-dashed pt-4 flex justify-between items-center">
+              <span class="t-h2 font-bold text-[#191F28]">예상 정산 급여</span>
+              <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(total)}</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">확인</button>
+      `);
+    }
+
+    function openReceiptWorkLogsModal(workerId, category, returnAction) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      const catLabel = category === 'extra' ? '추가 근무' : '정기 근무';
+      const matchedLogs = state.workLogs.filter(l => l.workerId === workerId && l.status === 'approved' && l.category === category);
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="handleReturnAction('${returnAction}')" class="w-8 h-8 -ml-1.5 rounded-full flex items-center justify-center hover:bg-[#F2F4F6]" aria-label="뒤로가기">
+              ${BACK_CHEVRON_SVG}
+            </button>
+            <h3 class="t-h1 font-bold text-[#191F28]">${w.name} ${catLabel} 일지</h3>
+          </div>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="t-sub text-[#6B7684] mb-3">승인 완료된 ${catLabel} 기록 ${matchedLogs.length}건</div>
+
+        ${category === 'regular' ? `
+          <div class="py-2.5 px-3.5 rounded-xl bg-[#F8F9FA] mb-4 flex items-center justify-between gap-2">
+            <span class="t-caption font-semibold text-[#6B7684]">정기 근무 기준</span>
+            <span class="t-sub font-bold text-[#004D40] tabular-nums">매주 ${w.fixedDays.join(', ')} ${w.fixedStart} ~ ${w.fixedEnd}</span>
+          </div>
+        ` : ''}
+
+        ${matchedLogs.length === 0 ? `
+          <div class="py-8 text-center t-body text-[#8B95A1] mb-4">승인된 ${catLabel} 기록이 없어요</div>
+        ` : `
+          <div class="divide-y divide-[#F2F4F6] mb-4">
+            ${matchedLogs.map(log => `
+              <button type="button" onclick="openWorkLogDetailModal('${log.id}', null, 'drill:${workerId}:${category}:${returnAction}')" class="tap-scale w-full py-3.5 flex items-center justify-between gap-2 text-left">
+                <div class="min-w-0">
+                  <div class="t-body font-semibold text-[#191F28] tabular-nums">${log.dateLabel} ${log.start} ~ ${log.end}</div>
+                  <div class="t-sub text-[#8B95A1] mt-0.5 tabular-nums">${log.hours} / 출근 ${log.checkInTime} 퇴근 ${log.checkOutTime}</div>
+                  ${category === 'extra' && log.reason ? `
+                    <div class="t-caption font-medium text-[#004D40] mt-1 leading-snug">사유: ${log.reason}</div>
+                  ` : ''}
+                </div>
+                ${CHEVRON_SVG}
+              </button>
+            `).join('')}
+          </div>
+        `}
+      `);
+    }
+
+    function openWageChangeModal(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">시급 변경</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="space-y-4 mb-5">
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">${w.name}님 새 시급 (원)</label>
+            <input id="newWageInput" type="number" value="${w.wage}" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-h2 font-bold text-[#191F28] tabular-nums outline-none" />
+          </div>
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">적용 시작일</label>
+            <input id="wageEffectiveDate" type="date" value="2026-12-08" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+          </div>
+        </div>
+
+        <p class="t-caption text-[#8B95A1] mb-5">선택한 날짜 이후 근무부터 새 시급이 적용되며 알바생에게 알림이 전송됩니다.</p>
+        <button type="button" onclick="saveWageChange(${w.id})" class="btn-primary-cta w-full bg-[#004D40] text-white">변경 적용하기</button>
+      `);
+    }
+
+    function saveWageChange(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      const newWage = Number(document.getElementById('newWageInput').value);
+      const effDate = document.getElementById('wageEffectiveDate').value;
+      if (newWage >= 1000) {
+        w.wage = newWage;
+        w.expectedPay = (w.regularHours + w.extraHours + w.plannedHours) * w.wage + w.holidayPay;
+      }
+      closeSheet();
+      renderWorkers();
+      showToast(`${w.name}님 시급을 ${effDate}부터 ${w.wage.toLocaleString()}원으로 적용했어요`);
+    }
+
+    function openFixedScheduleModal(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      state.editFixedDays = [...w.fixedDays];
+      renderFixedScheduleSheet(w.id, w.fixedStart, w.fixedEnd);
+    }
+
+    function toggleEditFixedDay(workerId, dayChar) {
+      const idx = state.editFixedDays.indexOf(dayChar);
+      if (idx === -1) state.editFixedDays.push(dayChar);
+      else state.editFixedDays.splice(idx, 1);
+      const startVal = document.getElementById('fixedStartSelect')?.value || '14:00';
+      const endVal = document.getElementById('fixedEndSelect')?.value || '18:00';
+      renderFixedScheduleSheet(workerId, startVal, endVal);
+    }
+
+    function renderFixedScheduleSheet(workerId, startVal, endVal) {
+      const w = getWorker(workerId);
+      const week = ['월', '화', '수', '목', '금', '토', '일'];
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">고정 스케줄</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="space-y-4 mb-5">
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-2">${w.name}님 정기 근무 요일</label>
+            <div class="grid grid-cols-7 gap-1.5">
+              ${week.map(d => {
+                const active = state.editFixedDays.includes(d);
+                return `<button type="button" onclick="toggleEditFixedDay(${w.id}, '${d}')" class="h-[42px] rounded-xl t-body font-bold ${active ? 'bg-[#004D40] text-white' : 'bg-[#F2F4F6] text-[#6B7684]'}">${d}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">출근 시간</label>
+              <select id="fixedStartSelect" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions(startVal)}
+              </select>
+            </div>
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">퇴근 시간</label>
+              <select id="fixedEndSelect" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions(endVal)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="saveFixedSchedule(${w.id})" class="btn-primary-cta w-full bg-[#004D40] text-white">고정 스케줄 저장</button>
+      `);
+    }
+
+    function saveFixedSchedule(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      w.fixedDays = [...state.editFixedDays];
+      w.fixedStart = document.getElementById('fixedStartSelect').value;
+      w.fixedEnd = document.getElementById('fixedEndSelect').value;
+      closeSheet();
+      renderWorkers();
+      showToast(`${w.name}님 고정 스케줄을 변경했어요`);
+    }
+
+    function openPayslipListModal(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">${w.name} 명세 내역</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+        ${w.pastPayslips.length === 0 ? `
+          <div class="py-10 text-center t-body text-[#8B95A1]">지급 완료된 명세 내역이 없어요</div>
+        ` : `
+          <div class="divide-y divide-[#F2F4F6] mb-4">
+            ${w.pastPayslips.map((p, idx) => `
+              <button type="button" onclick="openPastReceiptDetail(${w.id}, ${idx})" class="tap-scale w-full py-3.5 flex items-center justify-between text-left">
+                <div>
+                  <div class="t-body font-bold text-[#191F28]">${p.month}</div>
+                  <div class="t-sub text-[#8B95A1] mt-0.5">${p.paidDate}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="t-body font-extrabold text-[#191F28] tabular-nums">${formatWon(p.total)}</span>
+                  ${CHEVRON_SVG}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `}
+      `);
+    }
+
+    function openPastReceiptDetail(workerId, idx) {
+      const w = getWorker(workerId);
+      const p = w && w.pastPayslips[idx];
+      if (!w || !p) return;
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openPayslipListModal(${w.id})" class="w-8 h-8 -ml-1.5 rounded-full flex items-center justify-center hover:bg-[#F2F4F6]" aria-label="뒤로가기">
+              ${BACK_CHEVRON_SVG}
+            </button>
+            <h3 class="t-h1 font-bold text-[#191F28]">급여 명세서</h3>
+          </div>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+        <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-6">
+          <div class="pb-4">
+            <div class="t-sub text-[#6B7684]">${p.month} 급여 명세</div>
+            <div class="t-h2 font-bold text-[#191F28] mt-0.5">${w.name}</div>
+          </div>
+          <div class="receipt-dashed pt-4 space-y-2 t-body">
+            <button type="button" onclick="openReceiptWorkLogsModal(${w.id}, 'regular', 'past:${w.id}:${idx}')" class="tap-scale w-full py-1.5 flex items-center justify-between">
+              <span class="text-[#333D4B] font-medium flex items-center gap-1">정기 근무 (${p.regularHours}시간) ${CHEVRON_SVG}</span>
+              <span class="font-semibold tabular-nums">${formatWon(p.regularPay)}</span>
+            </button>
+            <button type="button" onclick="openReceiptWorkLogsModal(${w.id}, 'extra', 'past:${w.id}:${idx}')" class="tap-scale w-full py-1.5 flex items-center justify-between">
+              <span class="text-[#333D4B] font-medium flex items-center gap-1">추가 근무 (${p.extraHours}시간) ${CHEVRON_SVG}</span>
+              <span class="font-semibold tabular-nums">${formatWon(p.extraPay)}</span>
+            </button>
+            <div class="flex justify-between py-1"><span class="text-[#6B7684]">주휴수당</span><span class="font-semibold text-[#004D40] tabular-nums">${formatWon(p.holidayPay)}</span></div>
+            <div class="receipt-dashed pt-4 flex justify-between items-center">
+              <span class="t-h2 font-bold text-[#191F28]">총 지급액</span>
+              <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(p.total)}</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">확인</button>
+      `);
+    }
+
+    function openEndWorkModal(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      const regularPay = w.regularHours * w.wage;
+      const extraPay = w.extraHours * w.wage;
+      const plannedPay = w.plannedHours * w.wage;
+      const total = regularPay + extraPay + plannedPay + w.holidayPay;
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">근무 종료</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="mb-4">
+          <label class="block t-sub font-bold text-[#6B7684] mb-1.5">마지막 근무 예정일</label>
+          <input id="endWorkDateInput" type="date" value="2026-12-18" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+        </div>
+
+        <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-4">
+          <div class="flex items-center justify-between pb-3.5">
+            <span class="t-h2 font-bold text-[#191F28]">${w.name}</span>
+            <span class="t-caption font-semibold text-[#6B7684]">최종 정산 예정</span>
+          </div>
+          <div class="receipt-dashed pt-3.5 space-y-2 t-body">
+            <div class="flex justify-between"><span class="text-[#6B7684]">정기 근무 (${w.regularHours}시간)</span><span class="font-semibold tabular-nums">${formatWon(regularPay)}</span></div>
+            <div class="flex justify-between"><span class="text-[#6B7684]">추가 근무 (${w.extraHours}시간)</span><span class="font-semibold tabular-nums">${formatWon(extraPay)}</span></div>
+            <div class="flex justify-between"><span class="text-[#6B7684]">예정 근무 (${w.plannedHours}시간)</span><span class="font-semibold tabular-nums">${formatWon(plannedPay)}</span></div>
+            <div class="flex justify-between"><span class="text-[#6B7684]">주휴수당</span><span class="font-semibold text-[#004D40] tabular-nums">${formatWon(w.holidayPay)}</span></div>
+            <div class="receipt-dashed pt-3.5 flex justify-between items-center">
+              <span class="t-body font-bold text-[#191F28]">예상 최종 정산액</span>
+              <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(total)}</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="t-caption text-[#8B95A1] leading-relaxed mb-5">
+          마지막 근무가 끝나면 정산 알림을 보내드려요. 알림 후 3일 이내 수정이 없으면 자동으로 승인되어 지급됩니다.
+        </p>
+        <button type="button" onclick="confirmEndWork(${w.id})" class="btn-primary-cta w-full bg-[#004D40] text-white">확인</button>
+      `);
+    }
+
+    function confirmEndWork(workerId) {
+      const w = getWorker(workerId);
+      if (!w) return;
+      const dateVal = document.getElementById('endWorkDateInput').value;
+      const parts = dateVal.split('-');
+      w.endScheduledDate = `${Number(parts[1])}/${Number(parts[2])}`;
+      closeSheet();
+      renderWorkers();
+      showToast(`${w.name}님의 근무 종료 예정일을 등록했어요`);
+    }
+
+    function openAddWorkerModal() {
+      state.addWorkerDays = ['월', '수', '금'];
+      renderAddWorkerSheet();
+    }
+
+    function toggleAddWorkerDay(dayChar) {
+      const idx = state.addWorkerDays.indexOf(dayChar);
+      if (idx === -1) state.addWorkerDays.push(dayChar);
+      else state.addWorkerDays.splice(idx, 1);
+      renderAddWorkerSheet(
+        document.getElementById('addWorkerName')?.value || '',
+        document.getElementById('addWorkerWage')?.value || '10320',
+        document.getElementById('addWorkerPayday')?.value || '10',
+        document.getElementById('addWorkerStart')?.value || '14:00',
+        document.getElementById('addWorkerEnd')?.value || '18:00'
+      );
+    }
+
+    function renderAddWorkerSheet(nameVal = '', wageVal = '10320', paydayVal = '10', startVal = '14:00', endVal = '18:00') {
+      const week = ['월', '화', '수', '목', '금', '토', '일'];
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">알바생 추가</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="space-y-4 mb-6">
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">이름</label>
+            <input id="addWorkerName" type="text" value="${nameVal}" placeholder="예: 김제때" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">시급 (원)</label>
+              <input id="addWorkerWage" type="number" value="${wageVal}" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold text-[#191F28] tabular-nums outline-none" />
+            </div>
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">매월 월급날</label>
+              <select id="addWorkerPayday" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${[5, 10, 15, 20, 25].map(d => `<option value="${d}" ${String(d) === String(paydayVal) ? 'selected' : ''}>매월 ${d}일</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-2">고정 근무 요일</label>
+            <div class="grid grid-cols-7 gap-1.5">
+              ${week.map(d => {
+                const active = state.addWorkerDays.includes(d);
+                return `<button type="button" onclick="toggleAddWorkerDay('${d}')" class="h-[42px] rounded-xl t-body font-bold ${active ? 'bg-[#004D40] text-white' : 'bg-[#F2F4F6] text-[#6B7684]'}">${d}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">출근 시간</label>
+              <select id="addWorkerStart" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions(startVal)}
+              </select>
+            </div>
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">퇴근 시간</label>
+              <select id="addWorkerEnd" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions(endVal)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="createWorkerAndIssueCode()" class="btn-primary-cta w-full bg-[#004D40] text-white">가입코드 발급하기</button>
+      `);
+    }
+
+    function createWorkerAndIssueCode() {
+      const nameInput = document.getElementById('addWorkerName').value.trim();
+      const name = nameInput || '김제때';
+      const wage = Number(document.getElementById('addWorkerWage').value) || 10320;
+      const payday = Number(document.getElementById('addWorkerPayday').value) || 10;
+      const start = document.getElementById('addWorkerStart').value;
+      const end = document.getElementById('addWorkerEnd').value;
+      const pal = PASTEL_PALETTES[state.workers.length % PASTEL_PALETTES.length];
+      const inviteCode = 'JT-' + Math.floor(1000 + Math.random() * 9000);
+
+      state.workers.push({
+        id: Date.now(),
+        name,
+        shortName: name.slice(-2),
+        color: pal.dot,
+        pastelBg: pal.bg,
+        pastelText: pal.text,
+        wage,
+        payday,
+        fixedDays: [...state.addWorkerDays],
+        fixedStart: start,
+        fixedEnd: end,
+        regularHours: 0,
+        extraHours: 0,
+        plannedHours: 24,
+        holidayPay: 0,
+        accumulatedPay: 0,
+        expectedPay: 24 * wage,
+        endScheduledDate: null,
+        pastPayslips: []
+      });
+
+      renderWorkers();
+      openInviteCodeShareSheet(name, inviteCode);
+    }
+
+    function openInviteCodeShareSheet(name, code) {
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">가입코드 발급 완료</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="rounded-[20px] bg-[#F8F9FA] p-5 text-center mb-5">
+          <div class="t-sub font-medium text-[#6B7684]">${name}님 매장 연결 코드</div>
+          <div class="t-hero font-extrabold text-[#004D40] tracking-wider tabular-nums mt-1">${code}</div>
+          <button type="button" onclick="copyTextSafe('${code}', '가입코드를 복사했어요')" class="mt-3 px-4 py-1.5 rounded-full bg-white t-caption font-bold text-[#191F28] shadow-sm border border-[#E5E8EB]">코드 복사</button>
+        </div>
+
+        <div class="t-sub font-bold text-[#6B7684] mb-3">바로 공유하기</div>
+        <div class="grid grid-cols-4 gap-2 mb-6">
+          <button type="button" onclick="shareInviteVia('카카오톡', '${code}')" class="tap-scale py-3 rounded-2xl bg-[#FEE500] text-[#191919] flex flex-col items-center gap-1.5 font-bold t-caption">
+            <span class="w-8 h-8 rounded-full bg-[#191919] text-[#FEE500] flex items-center justify-center text-[12px] font-extrabold">톡</span>
+            <span>카카오톡</span>
+          </button>
+          <button type="button" onclick="shareInviteVia('문자', '${code}')" class="tap-scale py-3 rounded-2xl bg-[#DCFCE7] text-[#15803D] flex flex-col items-center gap-1.5 font-bold t-caption">
+            <span class="w-8 h-8 rounded-full bg-[#15803D] text-white flex items-center justify-center text-[11px] font-extrabold">SMS</span>
+            <span>문자</span>
+          </button>
+          <button type="button" onclick="shareInviteVia('인스타 DM', '${code}')" class="tap-scale py-3 rounded-2xl bg-[#FCE7F3] text-[#BE185D] flex flex-col items-center gap-1.5 font-bold t-caption">
+            <span class="w-8 h-8 rounded-full bg-[#BE185D] text-white flex items-center justify-center text-[11px] font-extrabold">DM</span>
+            <span>인스타</span>
+          </button>
+          <button type="button" onclick="copyTextSafe('https://kimgayoung0728.github.io/jettaepay/?code=${code}', '초대 링크를 복사했어요')" class="tap-scale py-3 rounded-2xl bg-[#F2F4F6] text-[#191F28] flex flex-col items-center gap-1.5 font-bold t-caption">
+            <span class="w-8 h-8 rounded-full bg-[#191F28] text-white flex items-center justify-center text-[11px] font-extrabold">URL</span>
+            <span>링크복사</span>
+          </button>
+        </div>
+
+        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">완료</button>
+      `);
+    }
+
+    function shareInviteVia(channel, code) {
+      copyTextSafe(code, `${channel}으로 공유할 코드를 준비했어요`);
+    }
+
+    // =========================================================================
+    // TAB 3: 달력 (Calendar)
+    // =========================================================================
+    function selectCalendarDay(day) {
+      state.selectedDay = day;
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      deduplicateSchedules();
+      const content = document.getElementById('appContent');
+      const isPast = state.selectedDay < TODAY_DAY;
+      const daySchedules = state.schedules.filter(s => s.day === state.selectedDay);
+
+      let cellsHtml = '';
+      for (let i = 0; i < 2; i++) cellsHtml += `<div class="min-h-[68px] p-0.5"></div>`;
+
+      for (let d = 1; d <= 31; d++) {
+        const isSelected = d === state.selectedDay;
+        const isToday = d === TODAY_DAY;
+        const isBilling = d === state.billingDay;
+        const items = state.schedules.filter(s => s.day === d);
+
+        cellsHtml += `
+          <button type="button" onclick="selectCalendarDay(${d})" class="min-h-[68px] p-1 rounded-xl flex flex-col items-stretch text-left transition-colors ${isSelected ? 'bg-[#F0FDF9]' : 'hover:bg-[#F9FAFB]'}">
+            <div class="flex items-center justify-center mb-1">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center t-caption font-bold tabular-nums ${isToday ? 'bg-[#191F28] text-white' : (isSelected ? 'text-[#004D40]' : 'text-[#333D4B]')}">${d}</span>
+            </div>
+            <div class="space-y-0.5 overflow-hidden">
+              ${isBilling ? `
+                <div class="px-1 py-0.5 rounded text-[9.5px] font-extrabold text-[#92400E] bg-[#FEF3C7] text-center whitespace-nowrap leading-tight">결제일</div>
+              ` : ''}
+              ${items.slice(0, isBilling ? 1 : 2).map(it => {
+                const w = getWorker(it.workerId);
+                if (!w) return '';
+                return `
+                  <div class="px-1 py-0.5 rounded text-[10px] font-bold text-center whitespace-nowrap leading-tight" style="background:${w.pastelBg}; color:${w.pastelText};">
+                    ${w.shortName}
+                  </div>
+                `;
+              }).join('')}
+              ${items.length > (isBilling ? 1 : 2) ? `<div class="text-[9px] font-bold text-[#8B95A1] text-center">+${items.length - (isBilling ? 1 : 2)}</div>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      const calendarSection = sectionWrap(`
+        <div class="flex items-center justify-between mb-3">
+          <div class="t-h1 font-extrabold text-[#191F28]">2026년 12월</div>
+          <button type="button" onclick="openAddScheduleModal(null)" class="tap-scale px-3 py-1.5 rounded-xl bg-[#F2F4F6] text-[#191F28] t-caption font-bold">
+            + 일정 추가
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 mb-3 flex-wrap">
+          ${state.workers.map(w => `
+            <span class="inline-flex items-center gap-1.5 t-caption font-semibold text-[#4E5968]">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${w.color};"></span>${w.name}
+            </span>
+          `).join('')}
+        </div>
+
+        <div class="grid grid-cols-7 text-center t-caption font-bold text-[#8B95A1] pb-2">
+          <span class="text-[#F04452]">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="text-[#3182F6]">토</span>
+        </div>
+        <div class="grid grid-cols-7 gap-0.5">
+          ${cellsHtml}
+        </div>
+      `, '!p-4');
+
+      const detailSection = sectionWrap(`
+        <div class="flex items-center justify-between mb-2">
+          <div class="t-h2 font-bold text-[#191F28]">
+            12월 ${state.selectedDay}일 (${getDayOfWeekLabel(state.selectedDay)}) ${isPast ? '근무기록' : '스케줄'}
+          </div>
+          <button type="button" onclick="openAddScheduleModal(${state.selectedDay})" class="t-caption font-bold text-[#004D40]">
+            + ${isPast ? '기록 추가' : '스케줄 추가'}
+          </button>
+        </div>
+
+        ${daySchedules.length === 0 ? `
+          <div class="py-6 text-center t-body text-[#8B95A1]">
+            등록된 ${isPast ? '근무기록이' : '스케줄이'} 없어요
+          </div>
+        ` : `
+          <div class="divide-y divide-[#F2F4F6]">
+            ${daySchedules.map(s => {
+              const w = getWorker(s.workerId);
+              if (!w) return '';
+              return `
+                <button type="button" onclick="openScheduleEditModal('${s.id}')" class="tap-scale w-full py-3.5 flex items-center justify-between gap-3 text-left">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${w.color};"></span>
+                    <div>
+                      <div class="t-body font-semibold text-[#191F28]">${w.name}</div>
+                      <div class="t-sub text-[#6B7684] tabular-nums mt-0.5">${s.start} ~ ${s.end} (${calcHoursText(s.start, s.end)})</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <span class="t-caption font-semibold text-[#6B7684]">${isPast ? '수정' : '변경'}</span>
+                    ${CHEVRON_SVG}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `);
+
+      content.innerHTML = `<div class="p-4 space-y-3.5">${calendarSection}${detailSection}</div>`;
+    }
+
+    function openAddScheduleModal(presetDay) {
+      const targetDay = presetDay || state.selectedDay;
+      const isPast = targetDay < TODAY_DAY;
+      const dateStr = `2026-12-${String(targetDay).padStart(2, '0')}`;
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="addSchedTitle" class="t-h1 font-bold text-[#191F28]">${isPast ? '근무기록 추가' : '스케줄 추가'}</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="space-y-4 mb-6">
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">알바생</label>
+            <select id="addSchedWorker" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+              ${state.workers.map(w => `<option value="${w.id}">${w.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">날짜</label>
+            <input id="addSchedDate" type="date" value="${dateStr}" min="2026-12-01" max="2026-12-31" onchange="updateAddSchedTitle()" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">시작 시간</label>
+              <select id="addSchedStart" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions('14:00')}
+              </select>
+            </div>
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">종료 시간</label>
+              <select id="addSchedEnd" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions('18:00')}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="addSchedBtn" onclick="saveNewSchedule()" class="btn-primary-cta w-full bg-[#004D40] text-white">
+          ${isPast ? '근무기록 추가 요청 보내기' : '스케줄 추가하기'}
+        </button>
+      `);
+    }
+
+    function updateAddSchedTitle() {
+      const val = document.getElementById('addSchedDate').value;
+      const day = Number(val.split('-')[2]) || TODAY_DAY;
+      const isPast = day < TODAY_DAY;
+      document.getElementById('addSchedTitle').textContent = isPast ? '근무기록 추가' : '스케줄 추가';
+      document.getElementById('addSchedBtn').textContent = isPast ? '근무기록 추가 요청 보내기' : '스케줄 추가하기';
+    }
+
+    function saveNewSchedule() {
+      const workerId = Number(document.getElementById('addSchedWorker').value);
+      const dateVal = document.getElementById('addSchedDate').value;
+      const day = Number(dateVal.split('-')[2]) || state.selectedDay;
+      const start = document.getElementById('addSchedStart').value;
+      const end = document.getElementById('addSchedEnd').value;
+      const isPast = day < TODAY_DAY;
+
+      state.schedules.push({
+        id: 's-' + Date.now(),
+        day,
+        workerId,
+        start,
+        end,
+        status: isPast ? 'done' : 'scheduled'
+      });
+      deduplicateSchedules();
+      state.selectedDay = day;
+      closeSheet();
+      renderCalendar();
+      showToast(isPast ? '알바생에게 근무기록 추가 요청을 보냈어요' : '스케줄을 추가하고 알바생에게 알림을 보냈어요');
+    }
+
+    function openScheduleEditModal(schedId) {
+      const s = state.schedules.find(item => item.id === schedId);
+      if (!s) return;
+      const w = getWorker(s.workerId);
+      const isPast = s.day < TODAY_DAY;
+      const dateStr = `2026-12-${String(s.day).padStart(2, '0')}`;
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">${isPast ? '근무기록 수정' : '스케줄 변경'}</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="space-y-4 mb-4">
+          <div>
+            <label class="block t-sub font-bold text-[#6B7684] mb-1.5">날짜</label>
+            <input id="editSchedDate" type="date" value="${dateStr}" min="2026-12-01" max="2026-12-31" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">시작 시간</label>
+              <select id="editSchedStart" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions(s.start)}
+              </select>
+            </div>
+            <div>
+              <label class="block t-sub font-bold text-[#6B7684] mb-1.5">종료 시간</label>
+              <select id="editSchedEnd" class="w-full h-[48px] px-3.5 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none">
+                ${renderTimeSelectOptions(s.end)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <p class="t-caption text-[#8B95A1] mb-5">${w.name}님의 ${isPast ? '지난 근무기록은 알바생 동의 후 급여에 반영됩니다.' : '변경된 스케줄은 알바생에게 바로 안내됩니다.'}</p>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="deleteScheduleItem('${s.id}', ${isPast})" class="btn-primary-cta flex-1 bg-[#FFE4E6] text-[#F04452]">삭제</button>
+          <button type="button" onclick="saveScheduleEdit('${s.id}', ${isPast})" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">${isPast ? '수정 요청 보내기' : '변경 저장'}</button>
+        </div>
+      `);
+    }
+
+    function saveScheduleEdit(schedId, isPast) {
+      const s = state.schedules.find(item => item.id === schedId);
+      if (!s) return;
+      const dateVal = document.getElementById('editSchedDate').value;
+      s.day = Number(dateVal.split('-')[2]) || s.day;
+      s.start = document.getElementById('editSchedStart').value;
+      s.end = document.getElementById('editSchedEnd').value;
+      deduplicateSchedules();
+      state.selectedDay = s.day;
+      closeSheet();
+      renderCalendar();
+      showToast(isPast ? '알바생에게 근무기록 수정 요청을 보냈어요' : '스케줄 변경 내용을 알바생에게 보냈어요');
+    }
+
+    function deleteScheduleItem(schedId, isPast) {
+      state.schedules = state.schedules.filter(item => item.id !== schedId);
+      closeSheet();
+      renderCalendar();
+      showToast(isPast ? '알바생에게 근무기록 삭제 요청을 보냈어요' : '스케줄을 삭제하고 알바생에게 알렸어요');
+    }
+
+    // =========================================================================
+    // TAB 4: 설정 (Settings)
+    // =========================================================================
+    function renderSettings() {
+      const content = document.getElementById('appContent');
+
+      const storeSection = sectionWrap(`
+        <h2 class="t-h2 font-bold text-[#191F28] mb-3">매장 정보</h2>
+        <div class="divide-y divide-[#F2F4F6] t-body">
+          <div class="py-3 flex justify-between gap-4">
+            <span class="text-[#6B7684] shrink-0">매장명</span>
+            <span class="font-semibold text-[#191F28] text-right">${state.storeName}</span>
+          </div>
+          <div class="py-3 flex justify-between gap-4">
+            <span class="text-[#6B7684] shrink-0">매장 주소</span>
+            <span class="font-semibold text-[#191F28] text-right">${state.storeAddress}</span>
+          </div>
+          <div class="py-3 flex justify-between gap-4">
+            <span class="text-[#6B7684] shrink-0">출퇴근 위치 반경</span>
+            <span class="font-bold text-[#004D40]">반경 ${state.gpsRadius}m 이내</span>
+          </div>
+        </div>
+      `);
+
+      const paySection = sectionWrap(`
+        <h2 class="t-h2 font-bold text-[#191F28] mb-2">결제 및 정산</h2>
+        <div class="divide-y divide-[#F2F4F6]">
+          <button type="button" onclick="openBillingDayMapModal()" class="tap-scale w-full py-3.5 flex items-center justify-between text-left">
+            <div>
+              <div class="t-body font-semibold text-[#191F28]">카드 결제일</div>
+              <div class="t-sub text-[#8B95A1] mt-0.5">매월 ${state.billingDay}일 결제</div>
+            </div>
+            ${CHEVRON_SVG}
+          </button>
+
+          <button type="button" onclick="openTossCardModal()" class="tap-scale w-full py-3.5 flex items-center justify-between text-left">
+            <div>
+              <div class="t-body font-semibold text-[#191F28]">등록 결제 카드</div>
+              <div class="t-sub text-[#8B95A1] mt-0.5 tabular-nums">${state.registeredCard.company} ${state.registeredCard.maskedNumber}</div>
+            </div>
+            ${CHEVRON_SVG}
+          </button>
+
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="t-body font-semibold text-[#191F28]">D-1 자동 승인</div>
+              <div class="t-sub text-[#8B95A1] mt-0.5">월급날 전날까지 수정이 없으면 자동 승인</div>
+            </div>
+            <button type="button" onclick="toggleAutoApprove()" class="w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${state.autoApproveEnabled ? 'bg-[#004D40]' : 'bg-[#D1D6DB]'}" aria-label="자동 승인 토글">
+              <div class="w-5 h-5 rounded-full bg-white shadow transition-transform ${state.autoApproveEnabled ? 'translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+        </div>
+      `);
+
+      const demoSection = sectionWrap(`
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="t-h2 font-bold text-[#191F28]">시연용 타임머신</h2>
+          <span class="t-caption font-bold text-[#004D40]">발표 / 테스트용</span>
+        </div>
+        <p class="t-caption text-[#8B95A1] mb-3.5">날짜를 기다리지 않고 자동 정산 알림 흐름을 바로 체험할 수 있어요.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="triggerOwnerDemo('d3')" class="tap-scale py-3 px-3 rounded-xl bg-[#F2F4F6] text-left">
+            <div class="t-caption font-bold text-[#004D40]">D-3 명세 생성</div>
+            <div class="text-[12px] text-[#6B7684] mt-0.5">주휴수당 명세 도착</div>
+          </button>
+          <button type="button" onclick="triggerOwnerDemo('d1')" class="tap-scale py-3 px-3 rounded-xl bg-[#F2F4F6] text-left">
+            <div class="t-caption font-bold text-[#004D40]">D-1 자동 승인</div>
+            <div class="text-[12px] text-[#6B7684] mt-0.5">무응답 시 자동 확정</div>
+          </button>
+          <button type="button" onclick="triggerOwnerDemo('d0')" class="tap-scale py-3 px-3 rounded-xl bg-[#F2F4F6] text-left">
+            <div class="t-caption font-bold text-[#004D40]">D-day 모의 지급</div>
+            <div class="text-[12px] text-[#6B7684] mt-0.5">알바생 정시 지급 알림</div>
+          </button>
+          <button type="button" onclick="triggerOwnerDemo('billing')" class="tap-scale py-3 px-3 rounded-xl bg-[#E6F4F1] text-left">
+            <div class="t-caption font-bold text-[#004D40]">결제일 결제 알림</div>
+            <div class="text-[12px] text-[#004D40]/80 mt-0.5">카드 결제창 바로 열기</div>
+          </button>
+        </div>
+      `);
+
+      content.innerHTML = `
+        <div class="p-4 space-y-3.5">
+          <div class="px-1">
+            <h1 class="t-h1 font-bold text-[#191F28]">설정</h1>
+          </div>
+          ${storeSection}
+          ${paySection}
+          ${demoSection}
+        </div>
+      `;
+    }
+
+    function triggerOwnerDemo(stage) {
+      const stageMap = { d3: 'D3_SPEC', d1: 'D1_AUTO_APPROVE', d0: 'D0_MOCK_PAYOUT', billing: 'BILLING_NOTICE' };
+      apiCall({ action: 'run_cycle', stage: stageMap[stage] || 'D3_SPEC', worker_name: '김민수', store_name: state.storeName });
+      if (stage === 'd3') {
+        const hasPayslip = state.approvals.some(a => a.id === 'apr-1');
+        if (!hasPayslip) {
+          state.approvals.unshift({
+            id: 'apr-1',
+            type: 'payslip',
+            badge: '급여 명세',
+            workerId: 1,
+            workerName: '김민수',
+            title: '김민수 12월 급여 명세',
+            sub: '560,020원 / 12월 10일 지급',
+            timeAgo: '방금 전',
+            amount: 560020,
+            payslip: {
+              month: '2026년 12월',
+              payDate: '2026년 12월 10일',
+              regularHours: 40,
+              regularPay: 412800,
+              extraHours: 5,
+              extraPay: 51600,
+              holidayPay: 95620,
+              total: 560020
+            }
+          });
+        }
+        renderBottomNav();
+        showPushBanner(
+          '김민수님 12월 급여 명세가 도착했어요 (D-3)',
+          '주휴수당 포함 560,020원 / 눌러서 명세를 확인해 주세요',
+          () => {
+            switchTab('home');
+            openApprovalDetailModal('apr-1');
+          }
+        );
+      } else if (stage === 'd1') {
+        const idx = state.approvals.findIndex(a => a.type === 'payslip');
+        if (idx !== -1) state.approvals.splice(idx, 1);
+        state.generalNotices.unshift({
+          id: 'n-d1-' + Date.now(),
+          title: '김민수님 12월 급여 명세가 자동 승인되었어요',
+          sub: '월급날 전날까지 수정 요청이 없어 560,020원으로 확정됨',
+          timeAgo: '방금 전'
+        });
+        renderBottomNav();
+        showPushBanner(
+          'D-1 자동 승인이 완료되었어요',
+          '김민수님 560,020원 확정 / 내일 정시에 자동 지급됩니다',
+          () => openNotificationSheet()
+        );
+      } else if (stage === 'd0') {
+        state.generalNotices.unshift({
+          id: 'n-d0-' + Date.now(),
+          title: '김민수님께 12월 급여를 정시 지급했어요 (모의)',
+          sub: '560,020원 지급 완료 / 카드 결제일에 일괄 정산됩니다',
+          timeAgo: '방금 전'
+        });
+        showPushBanner(
+          '12월 10일 급여 지급 완료 (모의 지급)',
+          '김민수님 계좌로 560,020원이 제때 지급되었어요',
+          () => openNotificationSheet()
+        );
+      } else if (stage === 'billing') {
+        const total = formatWon(getTotalExpectedPay());
+        showPushBanner(
+          `오늘은 12월 ${state.billingDay}일 급여 결제일이에요`,
+          `이번 달 정산 합계 ${total} / 눌러서 카드로 결제해 주세요`,
+          () => goToOwnerPayPage()
+        );
+      }
+    }
+
+    function toggleAutoApprove() {
+      state.autoApproveEnabled = !state.autoApproveEnabled;
+      renderSettings();
+      showToast(state.autoApproveEnabled ? 'D-1 자동 승인을 켰어요' : 'D-1 자동 승인을 껐어요');
+    }
+
+    function openBillingDayMapModal() {
+      let daysHtml = '';
+      for (let d = 1; d <= 28; d++) {
+        const active = d === state.billingDay;
+        daysHtml += `
+          <button type="button" onclick="selectBillingDay(${d})" class="tap-scale h-[42px] rounded-xl t-body font-bold tabular-nums ${active ? 'bg-[#004D40] text-white' : 'bg-[#F2F4F6] text-[#333D4B]'}">
+            ${d}일
+          </button>
+        `;
+      }
+      openSheet(`
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="t-h1 font-bold text-[#191F28]">카드 결제일 선택</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+        <div class="t-sub text-[#6B7684] mb-4">매월 정산 금액이 카드로 결제될 날짜를 선택해 주세요.</div>
+        <div class="grid grid-cols-7 gap-1.5 mb-6">${daysHtml}</div>
+        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">매월 ${state.billingDay}일로 적용</button>
+      `);
+    }
+
+    function selectBillingDay(day) {
+      state.billingDay = day;
+      openBillingDayMapModal();
+      renderSettings();
+      showToast(`카드 결제일을 매월 ${day}일로 변경했어요`);
+    }
+
+    function openTossCardModal() {
+      const isCorp = state.cardTypeTemp === 'corporate';
+      openSheet(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="t-h1 font-extrabold text-[#191F28]">결제 카드 변경</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#F2F4F6] mb-4">
+          <button type="button" onclick="state.cardTypeTemp='personal'; openTossCardModal();" class="h-[38px] rounded-lg t-sub font-bold ${!isCorp ? 'bg-white text-[#191F28] shadow-sm' : 'text-[#6B7684]'}">개인카드 (대표자)</button>
+          <button type="button" onclick="state.cardTypeTemp='corporate'; openTossCardModal();" class="h-[38px] rounded-lg t-sub font-bold ${isCorp ? 'bg-white text-[#191F28] shadow-sm' : 'text-[#6B7684]'}">법인카드</button>
+        </div>
+
+        <div class="space-y-3.5 mb-4">
+          <div>
+            <label class="block t-caption font-bold text-[#6B7684] mb-1">카드 번호 (16자리)</label>
+            <input id="tossCardNum" type="text" maxlength="19" value="5327-1120-9940-3104" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block t-caption font-bold text-[#6B7684] mb-1">유효기간 (MM/YY)</label>
+              <input id="tossCardExp" type="text" maxlength="5" value="08/29" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
+            </div>
+            <div>
+              <label class="block t-caption font-bold text-[#6B7684] mb-1">CVC (뒷면 3자리)</label>
+              <input id="tossCardCvc" type="password" maxlength="3" value="412" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block t-caption font-bold text-[#6B7684] mb-1">비밀번호 앞 2자리</label>
+              <input id="tossCardPw" type="password" maxlength="2" value="12" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold text-[#191F28] outline-none" />
+            </div>
+            <div>
+              <label class="block t-caption font-bold text-[#6B7684] mb-1">${isCorp ? '사업자번호 10자리' : '생년월일 6자리'}</label>
+              <input id="tossCardOwnerId" type="text" maxlength="${isCorp ? '10' : '6'}" value="${isCorp ? '2148612345' : '880412'}" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <p class="t-caption text-[#8B95A1] mb-4">카드 정보는 제때페이 서버에 저장되지 않으며 공인 PG사 암호화 토큰으로 안전하게 처리됩니다.</p>
+        <button type="button" onclick="saveTossCard()" class="btn-primary-cta w-full bg-[#004D40] text-white">결제 카드 저장하기</button>
+      `);
+    }
+
+    function saveTossCard() {
+      const raw = document.getElementById('tossCardNum').value.replace(/[^0-9]/g, '');
+      const exp = document.getElementById('tossCardExp').value.trim();
+      const cvc = document.getElementById('tossCardCvc').value.trim();
+      const pw = document.getElementById('tossCardPw').value.trim();
+      if (raw.length < 15) return showToast('카드 번호 16자리를 정확히 입력해 주세요');
+      if (exp.length < 4 || cvc.length !== 3 || pw.length !== 2) return showToast('유효기간, CVC, 비밀번호 앞 2자리를 확인해 주세요');
+
+      const first4 = raw.slice(0, 4);
+      const last4 = raw.slice(-4);
+      const company = state.cardTypeTemp === 'corporate' ? '법인카드' : '개인카드';
+      state.registeredCard = {
+        company,
+        maskedNumber: `${first4}-****-****-${last4}`
+      };
+      closeSheet();
+      renderSettings();
+      showToast(`${company}(${last4}) 등록을 완료했어요`);
+    }
+
+    // =========================================================================
+    // INITIALIZE APP
+    // =========================================================================
+
+    async function syncLiveSheetData() {
+      const [workRes, reqRes] = await Promise.all([
+        apiCall({ action: 'read', table: 'tab_work' }),
+        apiCall({ action: 'read', table: 'tab_request' })
+      ]);
+      let updated = false;
+      if (workRes && workRes.success && Array.isArray(workRes.rows)) {
+        workRes.rows.slice(-5).reverse().forEach(r => {
+          const wid = String(r.work_id || '');
+          if (!wid || state.workLogs.some(l => l.id === wid)) return;
+          state.workLogs.unshift({
+            id: wid,
+            day: TODAY_DAY,
+            month: '2026년 12월',
+            dateLabel: String(r.work_date || '12/7').slice(5).replace('-', '/'),
+            start: String(r.start_time || '14:00'),
+            end: String(r.end_time || '18:00'),
+            hours: (r.hours_worked || 4) + '시간',
+            workerId: 1,
+            category: r.category === 'extra' ? 'extra' : 'regular',
+            reason: r.reason || '',
+            status: r.status === 'approved' ? 'approved' : 'pending',
+            checkInTime: String(r.start_time || '14:00'),
+            checkInDist: Number(r.distance_m || 14),
+            checkOutTime: String(r.end_time || '18:00'),
+            checkOutDist: Number(r.distance_m || 11)
+          });
+          updated = true;
+        });
+      }
+      if (reqRes && reqRes.success && Array.isArray(reqRes.rows)) {
+        reqRes.rows.filter(r => r.status === 'pending').reverse().forEach(r => {
+          const rid = String(r.req_id || '');
+          if (!rid || state.approvals.some(a => a.id === rid)) return;
+          state.approvals.unshift({
+            id: rid,
+            sheetTable: 'tab_request',
+            sheetId: rid,
+            type: 'general',
+            badge: r.req_type === 'extra_work' ? '추가 근무' : '일반 요청',
+            workerId: 1,
+            workerName: r.worker_name || '김민수',
+            title: r.title || '새 요청',
+            sub: r.reason || '실시간 접수된 요청입니다',
+            timeAgo: '방금 전',
+            generalDetail: { title: r.title || '새 요청', body: r.reason || '' }
+          });
+          updated = true;
+        });
+      }
+      if (updated) renderApp();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+      syncLiveSheetData();
+    });
+  </script>
+</body>
+</html>

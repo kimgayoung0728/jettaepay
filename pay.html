@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>제때페이 급여 결제</title>
+  <meta name="theme-color" content="#004D40" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Toss Payments v2 SDK (테스트 키 연동용) -->
+  <script src="https://js.tosspayments.com/v2/standard"></script>
+
+  <style>
+    @font-face {
+      font-family: 'LINESeedKR';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_11-01@1.0/LINESeedKR-Rg.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'LINESeedKR';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_11-01@1.0/LINESeedKR-Bd.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --app-font: 'LINESeedKR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      --app-tracking: -0.02em;
+      --fs-hero: 32px;
+      --fs-h1: 22px;
+      --fs-h2: 19px;
+      --fs-body: 16.5px;
+      --fs-sub: 14.5px;
+      --fs-caption: 13px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--app-font);
+      letter-spacing: var(--app-tracking);
+      background-color: #E8ECEF;
+      color: #191F28;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background-color: #F2F4F6;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 480px) {
+      body {
+        padding: 20px 0;
+      }
+      .app-shell {
+        min-height: 840px;
+        max-height: 860px;
+        border-radius: 38px;
+        border: 8px solid #191F28;
+        box-shadow: 0 28px 64px -16px rgba(25, 31, 40, 0.28);
+        overflow: hidden;
+      }
+    }
+
+    .t-hero { font-size: var(--fs-hero); line-height: 1.2; letter-spacing: -0.035em; }
+    .t-h1 { font-size: var(--fs-h1); line-height: 1.3; }
+    .t-h2 { font-size: var(--fs-h2); line-height: 1.35; }
+    .t-body { font-size: var(--fs-body); line-height: 1.45; }
+    .t-sub { font-size: var(--fs-sub); line-height: 1.45; }
+    .t-caption { font-size: var(--fs-caption); line-height: 1.35; }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .tap-scale { transition: transform 0.12s ease, background-color 0.12s ease; }
+    .tap-scale:active { transform: scale(0.985); }
+
+    .receipt-dashed { border-top: 1.5px dashed #D1D6DB; }
+
+    .btn-primary-cta {
+      height: 54px;
+      border-radius: 15px;
+      font-size: var(--fs-body);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary-cta:active { transform: scale(0.985); }
+
+    .sheet-overlay { transition: opacity 0.22s ease; }
+    .sheet-panel { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    #toast { transition: opacity 0.22s ease, transform 0.22s ease; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.65); opacity: 0; }
+      75% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="h-[58px] bg-white px-4 flex items-center justify-between shrink-0 z-20 border-b border-[#F2F4F6]">
+      <button type="button" onclick="goBackToOwner()" class="tap-scale w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#F2F4F6]" aria-label="뒤로가기">
+        <svg class="w-6 h-6 text-[#191F28]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </button>
+      <h1 class="t-h2 font-bold text-[#191F28]">이번 달 급여 결제</h1>
+      <div class="w-10"></div>
+    </header>
+
+    <!-- Main Dynamic Viewport -->
+    <main id="payContent" class="flex-1 overflow-y-auto no-scrollbar"></main>
+
+    <!-- Bottom Sheet Modal (for Simulated Toss Test Checkout) -->
+    <div id="sheetOverlay" onclick="closeSheet()" class="sheet-overlay hidden absolute inset-0 bg-black/45 z-40 opacity-0 flex items-end justify-center">
+      <div id="sheetPanel" onclick="event.stopPropagation()" class="sheet-panel w-full bg-white rounded-t-[26px] max-h-[88%] flex flex-col translate-y-full shadow-2xl overflow-hidden">
+        <div class="w-10 h-1 bg-[#D1D6DB] rounded-full mx-auto mt-3 mb-1 shrink-0"></div>
+        <div id="sheetContent" class="px-5 pt-3 pb-7 overflow-y-auto no-scrollbar"></div>
+      </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 bg-[#191F28] text-white t-sub font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
+      <svg class="w-4 h-4 text-[#00BFA5] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+      </svg>
+      <span id="toastText">처리가 완료되었어요</span>
+    </div>
+  </div>
+
+  <script>
+
+    // =========================================================================
+    // BACKEND API CONNECTOR (Google Apps Script)
+    // =========================================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbw-49EygA9PcbPlqzBiXHoJ3quJXP8qTdauQJBuhNadyqi29cy7Ae03J-SEmOZWeu_p/exec";
+
+    async function apiCall(params) {
+      try {
+        const qs = new URLSearchParams();
+        Object.keys(params).forEach(k => {
+          const v = params[k];
+          if (v !== undefined && v !== null) {
+            qs.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+          }
+        });
+        const res = await fetch(API_URL + "?" + qs.toString(), { method: "GET" });
+        return await res.json();
+      } catch (err) {
+        console.warn("API 호출 실패(오프라인/로컬 폴백):", err);
+        return { success: false, error: err.message };
+      }
+    }
+
+    function getVisitorId() {
+      let vid = localStorage.getItem("jp_visitor_id");
+      if (!vid) {
+        vid = "JP" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        localStorage.setItem("jp_visitor_id", vid);
+      }
+      return vid;
+    }
+
+    // =========================================================================
+    // CONFIG & STATE
+    // =========================================================================
+    // 토스페이먼츠 공식 문서용 테스트 클라이언트 키 (실제 결제 발생 없음)
+    const TOSS_TEST_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
+    const CHEVRON_SVG = `<svg class="w-4 h-4 text-[#B0B8C1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+
+    const state = {
+      view: 'checkout', // checkout | processing | success | fail
+      storeName: '신촌 모닝브루',
+      billingMonth: '2026년 12월',
+      billingDay: 20,
+      selectedMethod: 'saved_card', // saved_card | new_card | tosspay | kakaopay
+      agreedTerms: true,
+      detailOpen: true,
+      savedCard: {
+        company: '현대카드',
+        masked: '4512-****-****-8821'
+      },
+      items: [
+        {
+          id: 1,
+          name: '김민수',
+          status: '12/10 지급 완료',
+          wage: 10320,
+          color: '#2DD4BF',
+          regularHours: 36,
+          extraHours: 4,
+          plannedHours: 16,
+          holidayPay: 99070,
+          amount: 676990
+        },
+        {
+          id: 2,
+          name: '이서연',
+          status: '12/15 지급 예정',
+          wage: 10800,
+          color: '#818CF8',
+          regularHours: 40,
+          extraHours: 0,
+          plannedHours: 20,
+          holidayPay: 64800,
+          amount: 712800
+        },
+        {
+          id: 3,
+          name: '박민지',
+          status: '12/25 지급 예정',
+          wage: 14500,
+          color: '#F472B6',
+          regularHours: 32,
+          extraHours: 4,
+          plannedHours: 16,
+          holidayPay: 116000,
+          amount: 870000
+        }
+      ],
+      lastOrder: null,
+      failInfo: null
+    };
+
+    let toastTimer = null;
+
+    function getTotalAmount() {
+      return state.items.reduce((sum, item) => sum + item.amount, 0);
+    }
+
+    function formatWon(num) {
+      return Number(num || 0).toLocaleString('ko-KR') + '원';
+    }
+
+    function nowFormatted() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    function openSheet(html) {
+      const overlay = document.getElementById('sheetOverlay');
+      const panel = document.getElementById('sheetPanel');
+      const content = document.getElementById('sheetContent');
+      content.innerHTML = html;
+      content.scrollTop = 0;
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        overlay.classList.remove('opacity-0');
+        overlay.classList.add('opacity-100');
+        panel.classList.remove('translate-y-full');
+        panel.classList.add('translate-y-0');
+      });
+    }
+
+    function closeSheet() {
+      const overlay = document.getElementById('sheetOverlay');
+      const panel = document.getElementById('sheetPanel');
+      overlay.classList.remove('opacity-100');
+      overlay.classList.add('opacity-0');
+      panel.classList.remove('translate-y-0');
+      panel.classList.add('translate-y-full');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 240);
+    }
+
+    function goBackToOwner() {
+      window.location.href = './owner.html';
+    }
+
+    // =========================================================================
+    // CHECKOUT RENDERER
+    // =========================================================================
+    function render() {
+      if (state.view === 'checkout') renderCheckout();
+      else if (state.view === 'processing') renderProcessing();
+      else if (state.view === 'success') renderSuccess();
+      else if (state.view === 'fail') renderFail();
+    }
+
+    function selectMethod(method) {
+      state.selectedMethod = method;
+      renderCheckout();
+    }
+
+    function toggleDetails() {
+      state.detailOpen = !state.detailOpen;
+      renderCheckout();
+    }
+
+    function toggleTerms() {
+      state.agreedTerms = !state.agreedTerms;
+      renderCheckout();
+    }
+
+    function renderCheckout() {
+      const root = document.getElementById('payContent');
+      const total = getTotalAmount();
+
+      const methods = [
+        {
+          id: 'saved_card',
+          title: `${state.savedCard.company} (${state.savedCard.masked.slice(-4)})`,
+          sub: '등록된 대표자 결제 카드'
+        },
+        {
+          id: 'new_card',
+          title: '다른 신용 / 체크카드',
+          sub: '신한, 삼성, 국민, 현대 등 모든 카드'
+        },
+        {
+          id: 'tosspay',
+          title: '토스페이',
+          sub: '토스 앱 간편 결제'
+        },
+        {
+          id: 'kakaopay',
+          title: '카카오페이',
+          sub: '카카오톡 간편 결제'
+        }
+      ];
+
+      root.innerHTML = `
+        <div class="p-4 space-y-3.5 pb-28">
+          <!-- Hero Summary Card -->
+          <section class="rounded-[22px] p-6 bg-[#004D40] text-white">
+            <div class="flex items-center justify-between gap-2">
+              <span class="t-sub font-medium text-white/80">${state.billingMonth} 급여 정산 합계</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 t-caption font-bold text-[#FFD700]">알바생 ${state.items.length}명</span>
+            </div>
+            <div class="t-hero font-extrabold tabular-nums mt-2">${formatWon(total)}</div>
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between t-sub">
+              <span class="text-white/75">매장명</span>
+              <span class="font-bold text-white">${state.storeName}</span>
+            </div>
+          </section>
+
+          <!-- Worker Breakdown Receipt -->
+          <section class="bg-white rounded-[22px] p-5">
+            <button type="button" onclick="toggleDetails()" class="w-full flex items-center justify-between text-left">
+              <div>
+                <h2 class="t-h2 font-bold text-[#191F28]">정산 상세 내역</h2>
+                <div class="t-caption text-[#8B95A1] mt-0.5">주휴수당 포함 확정 급여 기준</div>
+              </div>
+              <svg class="w-5 h-5 text-[#8B95A1] transition-transform ${state.detailOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+
+            ${state.detailOpen ? `
+              <div class="mt-4 pt-4 receipt-dashed space-y-1.5 t-body">
+                ${state.items.map(it => `
+                  <button type="button" onclick="openWorkerReceiptSheet(${it.id})" class="tap-scale w-full py-2 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-[#F8F9FA] px-1 -mx-1">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color};"></span>
+                      <div class="min-w-0">
+                        <div class="font-semibold text-[#191F28] flex items-center gap-1">
+                          <span>${it.name}</span>
+                          ${CHEVRON_SVG}
+                        </div>
+                        <div class="t-caption text-[#8B95A1]">${it.status}</div>
+                      </div>
+                    </div>
+                    <span class="font-bold text-[#191F28] tabular-nums shrink-0">${formatWon(it.amount)}</span>
+                  </button>
+                `).join('')}
+
+                <div class="pt-3 receipt-dashed flex items-center justify-between t-sub">
+                  <span class="text-[#6B7684]">제때페이 이용 수수료</span>
+                  <span class="font-bold text-[#004D40]">0원 (베타 무료)</span>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="t-body font-bold text-[#191F28]">최종 결제 금액</span>
+                  <span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span>
+                </div>
+              </div>
+            ` : ''}
+          </section>
+
+          <!-- Payment Method Selector -->
+          <section class="bg-white rounded-[22px] p-5">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="t-h2 font-bold text-[#191F28]">결제 수단 선택</h2>
+            </div>
+
+            <div class="space-y-2.5">
+              ${methods.map(m => {
+                const active = state.selectedMethod === m.id;
+                return `
+                  <button type="button" onclick="selectMethod('${m.id}')" class="tap-scale w-full p-4 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-colors ${active ? 'border-[#004D40] bg-[#E6F4F1]/45' : 'border-[#E5E8EB] bg-white'}">
+                    <div>
+                      <div class="t-body font-bold text-[#191F28]">${m.title}</div>
+                      <div class="t-caption text-[#6B7684] mt-0.5">${m.sub}</div>
+                    </div>
+                    <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-[#004D40]' : 'border-[#D1D6DB]'}">
+                      ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-[#004D40]"></span>' : ''}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- Terms Agreement -->
+          <section class="bg-white rounded-[22px] p-5">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" ${state.agreedTerms ? 'checked' : ''} onchange="toggleTerms()" class="w-5 h-5 mt-0.5 accent-[#004D40] shrink-0" />
+              <div>
+                <div class="t-sub font-bold text-[#191F28]">(필수) 정산 내역 확인 및 결제 진행 동의</div>
+                <div class="t-caption text-[#8B95A1] mt-0.5">결제 완료 시 영수증이 발행되며 이번 달 정산 내역에 반영됩니다.</div>
+              </div>
+            </label>
+          </section>
+        </div>
+
+        <!-- Sticky Bottom CTA -->
+        <div class="sticky bottom-0 left-0 right-0 bg-white border-t border-[#E5E8EB] p-4 z-20">
+          <button type="button" onclick="openTossConfirmSheet()" class="btn-primary-cta w-full ${state.agreedTerms ? 'bg-[#004D40] text-white' : 'bg-[#E5E8EB] text-[#8B95A1]'}">
+            ${formatWon(total)} 결제하기
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // WORKER RECEIPT DETAIL SHEET
+    // =========================================================================
+    function openWorkerReceiptSheet(workerId) {
+      const it = state.items.find(item => item.id === workerId);
+      if (!it) return;
+      const regularPay = it.regularHours * it.wage;
+      const extraPay = it.extraHours * it.wage;
+      const plannedPay = it.plannedHours * it.wage;
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-bold text-[#191F28]">급여 명세서</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-6">
+          <div class="flex items-center justify-between pb-4">
+            <div>
+              <div class="t-sub text-[#6B7684]">${state.billingMonth}</div>
+              <div class="t-h2 font-bold text-[#191F28] mt-0.5">${it.name}</div>
+            </div>
+            <span class="t-caption font-bold text-[#004D40]">${it.status}</span>
+          </div>
+
+          <div class="receipt-dashed pt-4 space-y-2.5 t-body">
+            <div class="flex justify-between">
+              <span class="text-[#6B7684]">정기 근무 (${it.regularHours}시간)</span>
+              <span class="font-semibold text-[#191F28] tabular-nums">${formatWon(regularPay)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#6B7684]">추가 근무 (${it.extraHours}시간)</span>
+              <span class="font-semibold text-[#191F28] tabular-nums">${formatWon(extraPay)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#6B7684]">예정 근무 (${it.plannedHours}시간)</span>
+              <span class="font-semibold text-[#191F28] tabular-nums">${formatWon(plannedPay)}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#6B7684]">주휴수당</span>
+              <span class="font-semibold text-[#004D40] tabular-nums">${formatWon(it.holidayPay)}</span>
+            </div>
+            <div class="receipt-dashed pt-4 flex justify-between items-center">
+              <span class="t-h2 font-bold text-[#191F28]">합계 금액</span>
+              <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(it.amount)}</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">확인</button>
+      `);
+    }
+
+    // =========================================================================
+    // PAYMENT CONFIRMATION SHEET
+    // =========================================================================
+    function openTossConfirmSheet() {
+      if (!state.agreedTerms) {
+        showToast('필수 결제 진행 약관에 동의해 주세요');
+        return;
+      }
+      const total = getTotalAmount();
+      const methodLabels = {
+        saved_card: `${state.savedCard.company} (${state.savedCard.masked})`,
+        new_card: '신한카드 (5327-****-****-3104)',
+        tosspay: '토스페이 간편결제',
+        kakaopay: '카카오페이 간편결제'
+      };
+      const label = methodLabels[state.selectedMethod];
+
+      openSheet(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="t-h1 font-extrabold text-[#191F28]">결제 내용 확인</h3>
+          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#F8F9FA] divide-y divide-[#E5E8EB] t-sub mb-6">
+          <div class="py-2.5 flex justify-between">
+            <span class="text-[#6B7684]">결제 항목</span>
+            <span class="font-bold text-[#191F28]">${state.billingMonth} 급여 정산 (${state.items.length}명)</span>
+          </div>
+          <div class="py-2.5 flex justify-between">
+            <span class="text-[#6B7684]">결제 수단</span>
+            <span class="font-bold text-[#191F28]">${label}</span>
+          </div>
+          <div class="py-3 flex justify-between items-center">
+            <span class="t-body font-bold text-[#191F28]">총 결제 금액</span>
+            <span class="t-h1 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeSheet()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">취소</button>
+          <button type="button" onclick="executePaymentApproval('${label}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">결제 승인하기</button>
+        </div>
+      `);
+    }
+
+    function executePaymentApproval(methodLabel) {
+      closeSheet();
+      state.view = 'processing';
+      render();
+
+      const total = getTotalAmount();
+      const orderId = 'JP_202612_' + String(Date.now()).slice(-6);
+      const paymentKey = 'jp_pay_' + Math.random().toString(36).slice(2, 10).toUpperCase();
+
+      apiCall({
+        action: 'confirm_payment',
+        store_id: 'S_001',
+        store_name: state.storeName,
+        pay_month: '2026-12',
+        amount: total,
+        order_id: orderId,
+        payment_key: 'TEST_KEY_' + Date.now()
+      }).then(() => {
+        state.lastOrder = {
+          orderId,
+          paymentKey,
+          amount: total,
+          method: methodLabel,
+          approvedAt: nowFormatted()
+        };
+        state.view = 'success';
+        render();
+        showToast('결제가 완료되어 정산 내역에 기록되었어요');
+      });
+    }
+
+    // =========================================================================
+    // PROCESSING / SUCCESS / FAIL VIEWS
+    // =========================================================================
+    function renderProcessing() {
+      const root = document.getElementById('payContent');
+      root.innerHTML = `
+        <div class="h-full min-h-[620px] flex flex-col items-center justify-center px-6 text-center bg-white">
+          <div class="w-14 h-14 rounded-full border-4 border-[#E5E8EB] border-t-[#004D40] spinner mb-6"></div>
+          <h2 class="t-h1 font-extrabold text-[#191F28]">결제 승인을 처리하고 있어요</h2>
+          <p class="t-sub text-[#6B7684] mt-2">잠시만 기다려 주세요.</p>
+        </div>
+      `;
+    }
+
+    function renderSuccess() {
+      const root = document.getElementById('payContent');
+      const o = state.lastOrder;
+
+      root.innerHTML = `
+        <div class="p-4 space-y-4 pb-10">
+          <section class="bg-white rounded-[22px] p-6 text-center">
+            <div class="pop-in w-16 h-16 rounded-full bg-[#004D40] text-white flex items-center justify-center mx-auto mb-5">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#E6F4F1] text-[#004D40] t-caption font-bold">결제 완료</span>
+            <h2 class="t-h1 font-extrabold text-[#191F28] mt-3">${state.billingMonth} 급여 결제를<br>완료했어요</h2>
+            <div class="t-hero font-extrabold text-[#004D40] tabular-nums mt-2">${formatWon(o.amount)}</div>
+          </section>
+
+          <!-- Receipt Details -->
+          <section class="bg-white rounded-[22px] p-5">
+            <h3 class="t-h2 font-bold text-[#191F28] mb-3.5">결제 영수증</h3>
+            <div class="bg-[#F8F9FA] rounded-[18px] p-4 space-y-2.5 t-sub">
+              <div class="flex justify-between gap-3">
+                <span class="text-[#6B7684] shrink-0">매장명</span>
+                <span class="font-bold text-[#191F28]">${state.storeName}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-[#6B7684] shrink-0">주문번호</span>
+                <span class="font-semibold text-[#191F28] tabular-nums">${o.orderId}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-[#6B7684] shrink-0">결제 수단</span>
+                <span class="font-semibold text-[#191F28] text-right">${o.method}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-[#6B7684] shrink-0">승인 일시</span>
+                <span class="font-semibold text-[#191F28] tabular-nums">${o.approvedAt}</span>
+              </div>
+              <div class="pt-3 receipt-dashed flex justify-between items-center">
+                <span class="t-body font-bold text-[#191F28]">승인 금액</span>
+                <span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(o.amount)}</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="pt-1">
+            <button type="button" onclick="goBackToOwner()" class="btn-primary-cta w-full bg-[#004D40] text-white">사장님 홈으로 돌아가기</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFail() {
+      const root = document.getElementById('payContent');
+      const info = state.failInfo || {
+        code: 'PAY_PROCESS_CANCELED',
+        message: '결제 처리가 취소되었거나 한도 초과로 승인되지 않았어요.'
+      };
+
+      root.innerHTML = `
+        <div class="p-4 space-y-4 pb-10">
+          <section class="bg-white rounded-[22px] p-6 text-center">
+            <div class="pop-in w-16 h-16 rounded-full bg-[#FFE4E6] text-[#F04452] flex items-center justify-center mx-auto mb-5">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#FFE4E6] text-[#F04452] t-caption font-bold">결제 실패</span>
+            <h2 class="t-h1 font-extrabold text-[#191F28] mt-3">결제를 완료하지<br>못했어요</h2>
+            <p class="t-sub text-[#6B7684] mt-2">${info.message}</p>
+          </section>
+
+          <div class="flex gap-2.5 pt-1">
+            <button type="button" onclick="goBackToOwner()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">돌아가기</button>
+            <button type="button" onclick="state.view='checkout'; render();" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">다시 시도하기</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INIT (URL Redirect Parameter Handling + Default Render)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const status = params.get('status');
+        if (status === 'success') {
+          state.lastOrder = {
+            orderId: params.get('orderId') || 'JP_202612_000101',
+            paymentKey: params.get('paymentKey') || 'jp_pay_confirmed',
+            amount: Number(params.get('amount')) || getTotalAmount(),
+            method: `${state.savedCard.company} (${state.savedCard.masked})`,
+            approvedAt: nowFormatted()
+          };
+          state.view = 'success';
+        } else if (status === 'fail') {
+          state.failInfo = {
+            code: params.get('code') || 'PAY_FAILED',
+            message: params.get('message') || '결제 승인에 실패했어요.'
+          };
+          state.view = 'fail';
+        }
+      } catch (e) {
+        // Fallback to default checkout view
+      }
+      render();
+    });
+  </script>
+</body>
+</html>
