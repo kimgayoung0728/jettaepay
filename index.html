@@ -559,9 +559,9 @@
                     <span class="px-2.5 py-1 rounded-full t-caption font-bold bg-[#004D40]/10 text-[#004D40]">필수 인증 5단계</span>
                   </div>
                   <div class="t-h1 font-extrabold text-[#191F28] mt-4">사장님으로 시작하기</div>
-                  <div class="t-sub text-[#4E5968] mt-1">매장 등록과 결제 카드 연결로 급여 정산을 자동화해요</div>
+                  <div class="t-sub text-[#4E5968] mt-1">매장 등록과 정산 설정으로 급여 관리를 자동화해요</div>
                   <div class="mt-3.5 pt-3 border-t border-[#E5E8EB]/80 t-caption text-[#6B7684]">
-                    본인인증 / 사업자 인증 / 매장 위치 / 결제 카드 / 정산 약정
+                    본인인증 / 사업자 인증 / 매장 위치 / 정산 설정 / 정산 약정
                   </div>
                 </button>
 
@@ -640,7 +640,7 @@
           },
           {
             key: 'payment',
-            label: '결제 카드 및 정산 설정',
+            label: '결제일 및 정산 설정',
             required: true,
             done: o.payment.done,
             doneLabel: o.payment.doneLabel,
@@ -1036,10 +1036,9 @@
       showToast('매장 위치와 GPS 반경을 저장했어요');
     }
 
-    // Native Brand Card Registration (PG Billing Key standard fields + Billing Day + Tax Type)
+    // Settlement Settings Modal (Billing Day + Tax Type; Card payment via Toss on billing day)
     function openOwnerPaymentModal() {
       const p = state.owner.payment;
-      const isCorp = state.cardType === 'corporate';
 
       let daysHtml = '';
       for (let d = 1; d <= 28; d++) {
@@ -1051,50 +1050,19 @@
 
       openSheet(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="t-h1 font-extrabold text-[#191F28]">결제 카드 및 정산 설정</h3>
+          <h3 class="t-h1 font-extrabold text-[#191F28]">결제일 및 정산 설정</h3>
           <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
         </div>
 
-        <!-- Personal vs Corporate Card Switcher -->
-        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#F2F4F6] mb-4">
-          <button type="button" onclick="state.cardType='personal'; openOwnerPaymentModal();" class="h-[38px] rounded-lg t-sub font-bold transition-colors ${!isCorp ? 'bg-white text-[#191F28] shadow-sm' : 'text-[#6B7684]'}">개인카드 (대표자)</button>
-          <button type="button" onclick="state.cardType='corporate'; openOwnerPaymentModal();" class="h-[38px] rounded-lg t-sub font-bold transition-colors ${isCorp ? 'bg-white text-[#191F28] shadow-sm' : 'text-[#6B7684]'}">법인카드</button>
-        </div>
+        <p class="t-sub text-[#6B7684] mb-4">매월 급여를 카드로 정산할 희망 결제일과 기본 세금 처리 방식을 설정해요.</p>
 
-        <div class="space-y-3.5 mb-4">
+        <div class="space-y-4 mb-5">
           <div>
-            <label class="block t-caption font-bold text-[#6B7684] mb-1">카드 번호 (16자리)</label>
-            <input id="ownerCardNum" type="text" maxlength="19" value="${p.cardNum}" placeholder="0000-0000-0000-0000" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block t-caption font-bold text-[#6B7684] mb-1">유효기간 (MM/YY)</label>
-              <input id="ownerCardExp" type="text" maxlength="5" value="${p.expiry}" placeholder="MM/YY" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
-            </div>
-            <div>
-              <label class="block t-caption font-bold text-[#6B7684] mb-1">CVC (뒷면 3자리)</label>
-              <input id="ownerCardCvc" type="password" maxlength="3" value="${p.cvc}" placeholder="3자리" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block t-caption font-bold text-[#6B7684] mb-1">비밀번호 앞 2자리</label>
-              <input id="ownerCardPw" type="password" maxlength="2" value="${p.pw2}" placeholder="••" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
-            </div>
-            <div>
-              <label class="block t-caption font-bold text-[#6B7684] mb-1">${isCorp ? '사업자번호 10자리' : '생년월일 6자리'}</label>
-              <input id="ownerCardId" type="text" maxlength="${isCorp ? '10' : '6'}" value="${isCorp ? '2148612345' : p.ownerId}" placeholder="${isCorp ? '0000000000' : 'YYMMDD'}" class="w-full h-[46px] px-4 rounded-xl bg-[#F2F4F6] t-body font-bold tabular-nums text-[#191F28] outline-none" />
-            </div>
-          </div>
-
-          <div class="pt-1">
             <div class="flex items-center justify-between mb-1">
               <label class="t-caption font-bold text-[#6B7684]">희망 카드 결제일</label>
               <span class="t-caption font-bold text-[#004D40]">매월 ${state.tempBillingDay}일</span>
             </div>
-            <p class="t-caption text-[#8B95A1] mb-2">등록하신 카드사 결제일 범위 안에서 선택할 수 있어요.</p>
+            <p class="t-caption text-[#8B95A1] mb-2">결제일에 알림을 받으면 카드 결제창에서 바로 결제할 수 있어요.</p>
             <div class="grid grid-cols-7 gap-1">${daysHtml}</div>
           </div>
 
@@ -1109,44 +1077,17 @@
           </div>
         </div>
 
-        <label class="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[#F8F9FA] cursor-pointer mb-3">
-          <input id="ownerCardAgree" type="checkbox" checked class="w-4.5 h-4.5 mt-0.5 accent-[#004D40] shrink-0" />
-          <span class="t-caption font-semibold text-[#333D4B]">(필수) 신용/체크카드 암호화 등록(PG 빌링키) 및 결제대행 약관 동의</span>
-        </label>
-
-        <p class="t-caption text-[#8B95A1] mb-4">카드 번호와 비밀번호는 제때페이 서버에 저장되지 않으며, 공인 PG사 암호화 토큰으로 안전하게 처리됩니다.</p>
-
-        <button type="button" onclick="completeOwnerPayment()" class="btn-primary-cta w-full bg-[#004D40] text-white">결제 카드 및 정산 설정 저장</button>
+        <button type="button" onclick="completeOwnerPayment()" class="btn-primary-cta w-full bg-[#004D40] text-white">정산 설정 저장하기</button>
       `);
     }
 
     function completeOwnerPayment() {
-      const cardNum = document.getElementById('ownerCardNum').value.replace(/[^0-9]/g, '');
-      const exp = document.getElementById('ownerCardExp').value.trim();
-      const cvc = document.getElementById('ownerCardCvc').value.trim();
-      const pw = document.getElementById('ownerCardPw').value.trim();
-      const ownerId = document.getElementById('ownerCardId').value.replace(/[^0-9]/g, '');
-      const agreed = document.getElementById('ownerCardAgree').checked;
-
-      if (cardNum.length < 15) return showToast('카드 번호 16자리를 정확히 입력해 주세요');
-      if (exp.length < 4) return showToast('유효기간(MM/YY)을 입력해 주세요');
-      if (cvc.length !== 3) return showToast('CVC 3자리를 입력해 주세요');
-      if (pw.length !== 2) return showToast('카드 비밀번호 앞 2자리를 입력해 주세요');
-      if (state.cardType === 'personal' && ownerId.length !== 6) return showToast('생년월일 6자리(YYMMDD)를 입력해 주세요');
-      if (state.cardType === 'corporate' && ownerId.length !== 10) return showToast('사업자등록번호 10자리를 입력해 주세요');
-      if (!agreed) return showToast('필수 결제대행 약관에 동의해 주세요');
-
-      const f4 = cardNum.slice(0, 4);
-      const l4 = cardNum.slice(-4);
-      const typeText = state.cardType === 'corporate' ? '법인카드' : '개인카드';
-      state.owner.payment.cardType = typeText;
-      state.owner.payment.cardMask = `${f4}-****-****-${l4}`;
       state.owner.payment.billingDay = state.tempBillingDay;
       state.owner.payment.done = true;
-      state.owner.payment.doneLabel = `${typeText}(${l4}) / 매월 ${state.tempBillingDay}일 / ${state.owner.payment.taxType}`;
+      state.owner.payment.doneLabel = `매월 ${state.tempBillingDay}일 결제 / ${state.owner.payment.taxType}`;
       closeSheet();
       renderVerifyHub();
-      showToast('결제 카드와 정산 설정을 저장했어요');
+      showToast('결제일과 정산 설정을 저장했어요');
     }
 
     function openOwnerTermsModal() {
@@ -1502,7 +1443,7 @@
         state.owner.location.done = true;
         state.owner.location.doneLabel = `${state.owner.location.address} (반경 100m)`;
         state.owner.payment.done = true;
-        state.owner.payment.doneLabel = `${state.owner.payment.cardType}(3104) / 매월 ${state.owner.payment.billingDay}일 / ${state.owner.payment.taxType}`;
+        state.owner.payment.doneLabel = `매월 ${state.owner.payment.billingDay}일 결제 / ${state.owner.payment.taxType}`;
         state.owner.terms.done = true;
         state.owner.terms.doneLabel = '지급 대행 및 자동 승인 약정 완료';
       } else {
@@ -1541,7 +1482,7 @@
         ? [
             { k: '매장명', v: state.owner.business.storeName },
             { k: '출퇴근 위치', v: `반경 ${state.owner.location.radius}m (${state.owner.location.address})` },
-            { k: '결제 카드', v: `${state.owner.payment.cardType} (${state.owner.payment.cardMask})` },
+            { k: '결제 방식', v: '결제일 알림 후 카드 결제' },
             { k: '결제일 / 세금', v: `매월 ${state.owner.payment.billingDay}일 / ${state.owner.payment.taxType}` }
           ]
         : [
