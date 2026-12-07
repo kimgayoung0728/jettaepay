@@ -387,27 +387,6 @@
 
       approvals: [
         {
-          id: 'apr-1',
-          type: 'payslip',
-          badge: '급여 명세',
-          workerId: 1,
-          workerName: '김민수',
-          title: '김민수 12월 급여 명세',
-          sub: '560,020원 / 12월 10일 지급',
-          timeAgo: '10분 전',
-          amount: 560020,
-          payslip: {
-            month: '2026년 12월',
-            payDate: '2026년 12월 10일',
-            regularHours: 40,
-            regularPay: 412800,
-            extraHours: 5,
-            extraPay: 51600,
-            holidayPay: 95620,
-            total: 560020
-          }
-        },
-        {
           id: 'apr-2',
           type: 'work',
           badge: '추가 근무',
@@ -431,31 +410,6 @@
             holidayNote: '주 15시간 충족으로 주휴수당 +20,640원 추가 발생',
             prevExpected: 712800,
             nextExpected: 755040
-          }
-        },
-        {
-          id: 'apr-3',
-          type: 'attendance',
-          badge: '근무일지',
-          workerId: 3,
-          workerName: '박민지',
-          logId: 'wl-1',
-          title: '박민지 12/6 출퇴근 기록',
-          sub: '09:00 ~ 13:00 (4시간)',
-          timeAgo: '42분 전'
-        },
-        {
-          id: 'apr-4',
-          type: 'general',
-          badge: '일반 요청',
-          workerId: 1,
-          workerName: '김민수',
-          title: '김민수 1월 2주 휴가 요청',
-          sub: '가족 여행 일정으로 휴가 조율 요청',
-          timeAgo: '1시간 전',
-          generalDetail: {
-            title: '1월 2주 휴가 요청드립니다',
-            body: '1월 중순 가족 여행 일정으로 2주 정도 자리를 비워야 할 것 같습니다. 미리 대타 일정을 조율할 수 있을지 확인 부탁드립니다.'
           }
         }
       ],
@@ -2305,15 +2259,22 @@
       const isPast = dateVal < TODAY_STR;
       const w = getWorker(workerId);
 
-      state.schedules.push({
-        id: 's-' + Date.now(),
-        dateStr: dateVal,
-        day: d,
-        workerId,
-        start,
-        end,
-        status: isPast ? 'done' : 'scheduled'
-      });
+      const dupSched = state.schedules.find(item => item.dateStr === dateVal && Number(item.workerId) === Number(workerId));
+      if (dupSched) {
+        dupSched.start = start;
+        dupSched.end = end;
+        dupSched.status = isPast ? 'done' : 'scheduled';
+      } else {
+        state.schedules.push({
+          id: 's-' + Date.now(),
+          dateStr: dateVal,
+          day: d,
+          workerId,
+          start,
+          end,
+          status: isPast ? 'done' : 'scheduled'
+        });
+      }
       deduplicateSchedules();
       state.calYear = y;
       state.calMonth = m;
@@ -2828,6 +2789,19 @@
           const tEnd = formatSheetTime(rawParts[1], '20:00');
           const [yy, mm, dd] = tDate.split('-').map(Number);
 
+          if (r.status === 'approved' && (reqType === 'owner_schedule_confirm' || reqType === 'owner_log_confirm')) {
+            const cNoticeId = 'n-wconf-' + rid;
+            if (!state.generalNotices.some(gn => gn.id === cNoticeId)) {
+              state.generalNotices.unshift({
+                id: cNoticeId,
+                title: `${r.worker_name || '김민수'}님이 변경 내용을 확인했어요`,
+                sub: `${r.title || tDate} (${tStart} ~ ${tEnd})`,
+                timeAgo: '방금 전'
+              });
+              updated = true;
+            }
+          }
+
           if (r.status === 'approved' && (reqType === 'owner_schedule' || reqType === 'extra_work' || reqType === 'log_edit')) {
             if (!state.schedules.some(s => s.dateStr === tDate && s.workerId === Number(r.worker_id || 1) && s.start === tStart && s.end === tEnd)) {
               state.schedules.push({
@@ -2843,7 +2817,7 @@
             }
           }
 
-          if (r.status === 'pending' && reqType !== 'owner_schedule') {
+          if (r.status === 'pending' && reqType !== 'owner_schedule' && reqType !== 'owner_schedule_confirm' && reqType !== 'owner_log_confirm') {
             if (state.approvals.some(a => a.id === rid)) return;
             if (isPoll && ownerInitialSyncDone && !newAlert) {
               newAlert = {

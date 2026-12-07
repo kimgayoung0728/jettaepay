@@ -327,21 +327,6 @@
             holidayPay: 95620,
             total: 560020
           }
-        },
-        {
-          id: 'pa-2',
-          type: 'edit_request',
-          badge: '기록 수정',
-          title: '12/4 근무기록 수정 요청',
-          sub: '14:00 ~ 18:00 → 14:00 ~ 19:00',
-          timeAgo: '1시간 전',
-          logId: 'wl-1',
-          beforeTime: '12/4 (금) 14:00 ~ 18:00 (4시간)',
-          afterTime: '12/4 (금) 14:00 ~ 19:00 (5시간)',
-          newEnd: '19:00',
-          newHours: '5시간',
-          addedPay: 10320,
-          reason: '마감 정리 1시간 연장 근무가 누락되어 수정 요청드립니다.'
         }
       ],
 
@@ -887,15 +872,21 @@
           const eTime = formatSheetTime(rawParts[1], '18:00');
           const isLog = item.type === 'owner_log_confirm' || dStr < TODAY_STR;
 
-          state.schedules = state.schedules.filter(s => s.dateStr !== dStr);
-          state.schedules.push({
-            id: 'wconf-' + Date.now(),
-            dateStr: dStr,
-            day: dd,
-            start: sTime,
-            end: eTime,
-            status: isLog ? 'done' : 'scheduled'
-          });
+          const existingSched = state.schedules.find(s => s.dateStr === dStr);
+          if (existingSched) {
+            existingSched.start = sTime;
+            existingSched.end = eTime;
+            existingSched.status = isLog ? 'done' : 'scheduled';
+          } else {
+            state.schedules.push({
+              id: 'wconf-' + Date.now(),
+              dateStr: dStr,
+              day: dd,
+              start: sTime,
+              end: eTime,
+              status: isLog ? 'done' : 'scheduled'
+            });
+          }
           deduplicateWorkerSchedules();
 
           if (isLog) {
@@ -1080,8 +1071,37 @@
         shift.status = 'working';
         shift.checkInTime = timeStr;
         shift.checkInDist = dist;
+        shift.checkOutTime = null;
+        shift.checkOutDist = null;
+
+        const activeLogId = shift.activeLogId || ('wl-today-' + Date.now());
+        shift.activeLogId = activeLogId;
+        state.workLogs = state.workLogs.filter(l => l.id !== activeLogId);
+        state.workLogs.unshift({
+          id: activeLogId,
+          day: TODAY_DAY,
+          dateStr: TODAY_STR,
+          month: '2026년 12월',
+          dateLabel: shift.dateLabel,
+          start: timeStr,
+          end: shift.end,
+          hours: `${shift.hours}시간`,
+          category: 'regular',
+          status: 'working',
+          checkInTime: timeStr,
+          checkInDist: dist,
+          checkOutTime: null,
+          checkOutDist: null
+        });
+
+        const sched = state.schedules.find(s => s.dateStr === TODAY_STR);
+        if (sched) {
+          sched.status = 'working';
+          sched.logId = activeLogId;
+        }
+
         closeSheet();
-        renderHome();
+        renderApp();
         showToast(`매장 반경 ${dist}m 위치 인증으로 출근을 기록했어요`);
         apiCall({
           action: 'clock',
@@ -1099,31 +1119,40 @@
         shift.checkOutTime = timeStr;
         shift.checkOutDist = dist;
 
-        const newLogId = 'wl-today-' + Date.now();
-        state.workLogs.unshift({
-          id: newLogId,
-          day: TODAY_DAY,
-          month: '2026년 12월',
-          dateLabel: shift.dateLabel,
-          start: shift.start,
-          end: shift.end,
-          hours: `${shift.hours}시간`,
-          category: 'regular',
-          status: 'pending',
-          checkInTime: shift.checkInTime || '14:00',
-          checkInDist: shift.checkInDist || 14,
-          checkOutTime: shift.checkOutTime,
-          checkOutDist: shift.checkOutDist
-        });
+        const logId = shift.activeLogId || ('wl-today-' + Date.now());
+        const existingLog = state.workLogs.find(l => l.id === logId);
+        if (existingLog) {
+          existingLog.end = timeStr;
+          existingLog.status = 'pending';
+          existingLog.checkOutTime = timeStr;
+          existingLog.checkOutDist = dist;
+        } else {
+          state.workLogs.unshift({
+            id: logId,
+            day: TODAY_DAY,
+            dateStr: TODAY_STR,
+            month: '2026년 12월',
+            dateLabel: shift.dateLabel,
+            start: shift.checkInTime || shift.start,
+            end: timeStr,
+            hours: `${shift.hours}시간`,
+            category: 'regular',
+            status: 'pending',
+            checkInTime: shift.checkInTime || '14:00',
+            checkInDist: shift.checkInDist || 14,
+            checkOutTime: timeStr,
+            checkOutDist: dist
+          });
+        }
 
-        const sched = state.schedules.find(s => s.day === TODAY_DAY);
+        const sched = state.schedules.find(s => s.dateStr === TODAY_STR);
         if (sched) {
-          sched.status = 'pending';
-          sched.logId = newLogId;
+          sched.status = 'done';
+          sched.logId = logId;
         }
 
         closeSheet();
-        renderHome();
+        renderApp();
         showToast('퇴근 기록을 완료해 사장님께 공유했어요');
         apiCall({
           action: 'clock',
@@ -1485,11 +1514,11 @@
           ` : ''}
           <div class="py-3 flex justify-between items-center">
             <span class="text-[#6B7684]">출근 위치인증</span>
-            <span class="font-semibold text-[#0D9488] tabular-nums">${log.checkInTime} (반경 ${log.checkInDist}m)</span>
+            <span class="font-semibold text-[#0D9488] tabular-nums">${log.checkInTime ? `${log.checkInTime} (반경 ${log.checkInDist}m)` : '미기록'}</span>
           </div>
           <div class="py-3 flex justify-between items-center">
             <span class="text-[#6B7684]">퇴근 위치인증</span>
-            <span class="font-semibold text-[#0D9488] tabular-nums">${log.checkOutTime} (반경 ${log.checkOutDist}m)</span>
+            <span class="font-semibold ${log.checkOutTime ? 'text-[#0D9488]' : 'text-[#8B95A1]'} tabular-nums">${log.checkOutTime ? `${log.checkOutTime} (반경 ${log.checkOutDist}m)` : '근무 중 (퇴근 전)'}</span>
           </div>
           <div class="py-3 flex justify-between items-center">
             <span class="font-bold text-[#191F28]">총 근무시간</span>
@@ -2799,7 +2828,7 @@
             }
           }
 
-          if (r.status === 'approved' && tDate && (reqType === 'owner_schedule' || reqType === 'owner_schedule_confirm' || reqType === 'owner_log_confirm' || reqType === 'extra_work' || reqType === 'log_edit')) {
+          if (r.status === 'approved' && tDate && (reqType === 'owner_schedule' || reqType === 'extra_work' || reqType === 'log_edit')) {
             const [yy, mm, dd] = tDate.split('-').map(Number);
             const match = state.schedules.find(s => s.dateStr === tDate && s.start === tStart && s.end === tEnd);
             if (match) {
@@ -2812,14 +2841,21 @@
                   onTap: () => switchTab('calendar')
                 };
               }
-              state.schedules.push({
-                id: 'wsync-' + rid,
-                dateStr: tDate,
-                day: dd,
-                start: tStart,
-                end: tEnd,
-                status: tDate < TODAY_STR ? 'done' : 'scheduled'
-              });
+              const sameDay = state.schedules.find(s => s.dateStr === tDate);
+              if (sameDay) {
+                sameDay.start = tStart;
+                sameDay.end = tEnd;
+                sameDay.status = tDate < TODAY_STR ? 'done' : 'scheduled';
+              } else {
+                state.schedules.push({
+                  id: 'wsync-' + rid,
+                  dateStr: tDate,
+                  day: dd,
+                  start: tStart,
+                  end: tEnd,
+                  status: tDate < TODAY_STR ? 'done' : 'scheduled'
+                });
+              }
               updated = true;
             }
           }
