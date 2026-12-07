@@ -59,12 +59,13 @@
     .app-shell {
       width: 100%;
       max-width: 430px;
-      min-height: 100vh;
+      height: 100vh;
+      height: 100dvh;
       background-color: #F2F4F6;
       position: relative;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
     @media (min-width: 480px) {
@@ -72,8 +73,8 @@
         padding: 20px 0;
       }
       .app-shell {
-        min-height: 840px;
-        max-height: 860px;
+        height: 840px;
+        max-height: calc(100vh - 40px);
         border-radius: 38px;
         border: 8px solid #191F28;
         box-shadow: 0 28px 64px -16px rgba(25, 31, 40, 0.28);
@@ -155,7 +156,7 @@
     </div>
 
     <!-- Floating Toast Notification -->
-    <div id="toast" class="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 bg-[#191F28] text-white t-sub font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 whitespace-nowrap">
+    <div id="toast" class="absolute bottom-[86px] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 bg-[#191F28] text-white t-sub font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 max-w-[calc(100%-32px)] w-max whitespace-normal break-keep leading-snug">
       <svg class="w-4 h-4 text-[#00BFA5] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
       </svg>
@@ -164,6 +165,7 @@
   </div>
 
   <script>
+
     // =========================================================================
     // BACKEND API CONNECTOR (Google Apps Script)
     // =========================================================================
@@ -200,6 +202,7 @@
     // =========================================================================
     // CONFIG & STATE
     // =========================================================================
+    // 토스페이먼츠 공식 문서용 테스트 클라이언트 키 (실제 결제 발생 없음)
     const TOSS_TEST_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
     const CHEVRON_SVG = `<svg class="w-4 h-4 text-[#B0B8C1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
 
@@ -208,7 +211,7 @@
       storeName: '신촌 모닝브루',
       billingMonth: '2026년 12월',
       billingDay: 20,
-      selectedMethod: 'saved_card',
+      selectedMethod: 'saved_card', // saved_card | new_card | tosspay | kakaopay
       agreedTerms: true,
       detailOpen: true,
       savedCard: {
@@ -426,11 +429,10 @@
           </section>
 
           <!-- Toss Payments Widget Container -->
-          <section class="bg-white rounded-[22px] p-3 overflow-hidden">
-            <div class="px-2 pt-1 pb-2 t-caption font-bold text-[#004D40]">신용/체크카드로 결제해 주세요</div>
+          <section class="bg-white rounded-[22px] p-2 overflow-hidden">
             <div id="toss-payment-method"></div>
             <div id="toss-agreement"></div>
-            <div id="tossFallbackBox" class="hidden p-2 space-y-2.5">
+            <div id="tossFallbackBox" class="hidden p-3 space-y-2.5">
               <div class="t-h2 font-bold text-[#191F28] mb-2">결제 수단 선택</div>
               ${methods.map(m => {
                 const active = state.selectedMethod === m.id;
@@ -746,19 +748,15 @@
           state.view = 'processing';
           render();
 
-          try {
-            await apiCall({
-              action: 'confirm_payment',
-              store_id: 'S_001',
-              store_name: state.storeName,
-              pay_month: '2026-12',
-              amount: amount,
-              order_id: orderId,
-              payment_key: paymentKey
-            });
-          } catch (apiErr) {
-            console.warn('결제 승인 기록 중 예외(화면 전환 진행):', apiErr);
-          }
+          await apiCall({
+            action: 'confirm_payment',
+            store_id: 'S_001',
+            store_name: state.storeName,
+            pay_month: '2026-12',
+            amount: amount,
+            order_id: orderId,
+            payment_key: paymentKey
+          });
 
           state.lastOrder = {
             orderId: orderId,
