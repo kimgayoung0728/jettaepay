@@ -1,15 +1,9 @@
 {
-  "name": "제때페이",
+  "name": "제때페이 - 재촉 없는 월급날",
   "short_name": "제때페이",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F2F4F6",
+  "background_color": "#FFFFFF",
   "theme_color": "#004D40",
-  "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135706.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+  "description": "출퇴근 위치 인증부터 주휴수당 자동 계산, 월급날 정시 지급 및 카드 유연 정산 서비스"
 }

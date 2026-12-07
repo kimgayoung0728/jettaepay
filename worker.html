@@ -132,6 +132,18 @@
       opacity: 1;
       pointer-events: auto;
     }
+
+    /* iOS Safari input/date overflow fix */
+    input, select, textarea {
+      min-width: 0;
+      max-width: 100%;
+    }
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -234,6 +246,7 @@
     // WORKER APP STATE (Today = 2026-12-07 Monday)
     // =========================================================================
     const TODAY_DAY = 7;
+    const TODAY_STR = '2026-12-07';
     const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
     const TIME_OPTIONS = [
       '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
@@ -248,7 +261,10 @@
 
     const state = {
       activeTab: 'home',
+      calYear: 2026,
+      calMonth: 12,
       selectedDay: 7,
+      selectedDateStr: '2026-12-07',
       fullLogStatusFilter: 'all',
       sentReqFilter: 'all',
       selectedBankTemp: '카카오뱅크',
@@ -475,6 +491,57 @@
       const s = Number(start.split(':')[0]);
       const e = Number(end.split(':')[0]);
       return Math.max(1, e - s) + '시간';
+    }
+
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function makeDateStr(y, m, d) { return `${y}-${pad2(m)}-${pad2(d)}`; }
+    function getDowLabelByDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return DAY_NAMES[new Date(y, m - 1, d).getDay()];
+    }
+    function formatShortDateLabel(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return `${m}/${d} (${getDowLabelByDateStr(dateStr)})`;
+    }
+    function deduplicateWorkerSchedules() {
+      const seen = new Set();
+      state.schedules = state.schedules.filter(item => {
+        const dKey = item.dateStr || makeDateStr(2026, 12, item.day || 1);
+        item.dateStr = dKey;
+        const key = `${dKey}-${item.start}-${item.end}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+    function ensureMonthSchedules(year, month) {
+      const prefix = `${year}-${pad2(month)}-`;
+      if (state.schedules.some(s => s.dateStr && s.dateStr.startsWith(prefix))) return;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = makeDateStr(year, month, d);
+        const dowChar = getDowLabelByDateStr(dStr);
+        if (state.worker.fixedDays.includes(dowChar)) {
+          state.schedules.push({
+            id: `wauto-${dStr}`,
+            dateStr: dStr,
+            day: d,
+            start: state.worker.fixedStart,
+            end: state.worker.fixedEnd,
+            status: dStr < TODAY_STR ? 'done' : 'scheduled'
+          });
+        }
+      }
+      deduplicateWorkerSchedules();
+    }
+    function initMultiMonthSchedules() {
+      state.schedules.forEach(s => {
+        if (!s.dateStr) s.dateStr = makeDateStr(2026, 12, s.day || 1);
+      });
+      [[2026, 10], [2026, 11], [2026, 12], [2027, 1], [2027, 2], [2027, 3]].forEach(([y, m]) => {
+        ensureMonthSchedules(y, m);
+      });
     }
 
     function formatCompactRange(start, end) {
@@ -1354,24 +1421,50 @@
     // =========================================================================
     // TAB 2: 달력 (Calendar)
     // =========================================================================
+    function changeCalendarMonth(delta) {
+      let m = state.calMonth + delta;
+      let y = state.calYear;
+      if (m < 1) { m = 12; y -= 1; }
+      else if (m > 12) { m = 1; y += 1; }
+      state.calYear = y;
+      state.calMonth = m;
+      ensureMonthSchedules(y, m);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const targetDay = (y === 2026 && m === 12) ? TODAY_DAY : Math.min(state.selectedDay, daysInMonth);
+      state.selectedDay = targetDay;
+      state.selectedDateStr = makeDateStr(y, m, targetDay);
+      renderCalendar();
+    }
+
     function selectCalendarDay(day) {
       state.selectedDay = day;
+      state.selectedDateStr = makeDateStr(state.calYear, state.calMonth, day);
       renderCalendar();
     }
 
     function renderCalendar() {
+      ensureMonthSchedules(state.calYear, state.calMonth);
+      deduplicateWorkerSchedules();
       const content = document.getElementById('appContent');
-      const isPast = state.selectedDay < TODAY_DAY;
-      const dayItems = state.schedules.filter(s => s.day === state.selectedDay);
+      const y = state.calYear;
+      const m = state.calMonth;
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const firstDow = new Date(y, m - 1, 1).getDay();
+      if (state.selectedDay > daysInMonth) state.selectedDay = daysInMonth;
+      state.selectedDateStr = makeDateStr(y, m, state.selectedDay);
+
+      const isPast = state.selectedDateStr < TODAY_STR;
+      const dayItems = state.schedules.filter(s => s.dateStr === state.selectedDateStr);
 
       let cellsHtml = '';
-      for (let i = 0; i < 2; i++) cellsHtml += `<div class="min-h-[68px] p-0.5"></div>`;
+      for (let i = 0; i < firstDow; i++) cellsHtml += `<div class="min-h-[68px] p-0.5"></div>`;
 
-      for (let d = 1; d <= 31; d++) {
-        const isSelected = d === state.selectedDay;
-        const isToday = d === TODAY_DAY;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = makeDateStr(y, m, d);
+        const isSelected = dStr === state.selectedDateStr;
+        const isToday = dStr === TODAY_STR;
         const isPayday = d === state.worker.payday;
-        const items = state.schedules.filter(s => s.day === d);
+        const items = state.schedules.filter(s => s.dateStr === dStr);
 
         cellsHtml += `
           <button type="button" onclick="selectCalendarDay(${d})" class="min-h-[68px] p-1 rounded-xl flex flex-col items-stretch text-left transition-colors ${isSelected ? 'bg-[#F0FDFA]' : 'hover:bg-[#F9FAFB]'}">
@@ -1399,8 +1492,16 @@
 
       const calSection = sectionWrap(`
         <div class="flex items-center justify-between mb-3">
-          <div class="t-h1 font-extrabold text-[#191F28]">2026년 12월</div>
-          <button type="button" onclick="openAddExtraWorkModal(${state.selectedDay})" class="tap-scale px-3 py-1.5 rounded-xl bg-[#F2F4F6] text-[#191F28] t-caption font-bold">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="changeCalendarMonth(-1)" class="tap-scale w-8 h-8 rounded-full bg-[#F2F4F6] flex items-center justify-center text-[#191F28]" aria-label="이전 달">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div class="t-h1 font-extrabold text-[#191F28] tabular-nums px-1">${y}년 ${m}월</div>
+            <button type="button" onclick="changeCalendarMonth(1)" class="tap-scale w-8 h-8 rounded-full bg-[#F2F4F6] flex items-center justify-center text-[#191F28]" aria-label="다음 달">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <button type="button" onclick="openAddExtraWorkModal('${state.selectedDateStr}')" class="tap-scale px-3 py-1.5 rounded-xl bg-[#F2F4F6] text-[#191F28] t-caption font-bold">
             + 추가 근무 요청
           </button>
         </div>
@@ -1431,21 +1532,21 @@
       const detailSection = sectionWrap(`
         <div class="flex items-center justify-between mb-2">
           <div class="t-h2 font-bold text-[#191F28]">
-            12월 ${state.selectedDay}일 (${getDayOfWeekLabel(state.selectedDay)}) ${isPast ? '근무기록' : '근무 일정'}
+            ${m}월 ${state.selectedDay}일 (${getDowLabelByDateStr(state.selectedDateStr)}) ${isPast ? '근무기록' : '근무 일정'}
           </div>
         </div>
 
         ${dayItems.length === 0 ? `
           <div class="py-5 text-center t-body text-[#8B95A1]">예정된 근무가 없는 휴무일이에요</div>
-          <button type="button" onclick="openAddExtraWorkModal(${state.selectedDay})" class="tap-scale mt-2 w-full h-[48px] rounded-[14px] bg-[#F2F4F6] text-[#191F28] t-sub font-bold">
+          <button type="button" onclick="openAddExtraWorkModal('${state.selectedDateStr}')" class="tap-scale mt-2 w-full h-[48px] rounded-[14px] bg-[#F2F4F6] text-[#191F28] t-sub font-bold">
             + 추가 근무 요청
           </button>
         ` : `
           <div class="divide-y divide-[#F2F4F6]">
             ${dayItems.map(s => {
-              const pastItem = s.day < TODAY_DAY || s.status === 'done' || s.status === 'pending';
+              const pastItem = s.dateStr < TODAY_STR || s.status === 'done' || s.status === 'pending';
               const actionClick = pastItem
-                ? (s.logId ? `openLogEditRequestModal('${s.logId}')` : `openAddExtraWorkModal(${s.day})`)
+                ? (s.logId ? `openLogEditRequestModal('${s.logId}')` : `openLogEditRequestFromTabModal('${s.dateStr}')`)
                 : `openShiftChangeRequestModal('${s.id}')`;
               const actionText = pastItem ? '수정 요청' : '변경 요청';
               return `
@@ -1614,9 +1715,10 @@
       `);
     }
 
-    function openAddExtraWorkModal(presetDay) {
-      const targetDay = presetDay || state.selectedDay || TODAY_DAY;
-      const dateStr = `2026-12-${String(targetDay).padStart(2, '0')}`;
+    function openAddExtraWorkModal(presetDateOrDay) {
+      const dateStr = (typeof presetDateOrDay === 'string' && presetDateOrDay.includes('-'))
+        ? presetDateOrDay
+        : (state.selectedDateStr || TODAY_STR);
       openSheet(`
         <div class="flex items-center justify-between mb-4">
           <h3 class="t-h1 font-bold text-[#191F28]">추가 근무 요청</h3>
@@ -1626,7 +1728,7 @@
         <div class="space-y-4 mb-6">
           <div>
             <label class="block t-sub font-bold text-[#6B7684] mb-1.5">날짜</label>
-            <input id="extraWorkDate" type="date" value="${dateStr}" min="2026-12-01" max="2026-12-31" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+            <input id="extraWorkDate" type="date" value="${dateStr}" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -1653,13 +1755,13 @@
     }
 
     function submitExtraWorkRequest() {
-      const dateVal = document.getElementById('extraWorkDate').value;
-      const day = Number(dateVal.split('-')[2]) || TODAY_DAY;
+      const dateVal = document.getElementById('extraWorkDate').value || TODAY_STR;
+      const [yy, mm, day] = dateVal.split('-').map(Number);
       const start = document.getElementById('extraWorkStart').value;
       const end = document.getElementById('extraWorkEnd').value;
       const reason = document.getElementById('extraWorkReason').value.trim() || '추가 근무 요청드립니다.';
       const hours = calcHoursText(start, end);
-      const dateLabel = `12/${day} (${getDayOfWeekLabel(day)})`;
+      const dateLabel = formatShortDateLabel(dateVal);
 
       state.sentRequests.unshift({
         id: 'sr-' + Date.now(),
@@ -1670,7 +1772,7 @@
         status: 'pending',
         createdAt: '방금 전',
         detail: {
-          date: `2026년 12월 ${day}일 (${getDayOfWeekLabel(day)})`,
+          date: `${yy}년 ${mm}월 ${day}일 (${getDowLabelByDateStr(dateVal)})`,
           time: `${start} ~ ${end} (${hours})`,
           reason
         }
@@ -1680,7 +1782,8 @@
       state.workLogs.unshift({
         id: newLogId,
         day,
-        month: '2026년 12월',
+        dateStr: dateVal,
+        month: `${yy}년 ${mm}월`,
         dateLabel,
         start,
         end,
@@ -1694,6 +1797,16 @@
         checkOutDist: 10
       });
 
+      state.schedules.push({
+        id: 'ws-ex-' + Date.now(),
+        dateStr: dateVal,
+        day,
+        start,
+        end,
+        status: 'pending',
+        logId: newLogId
+      });
+      deduplicateWorkerSchedules();
       apiCall({
         action: 'insert',
         table: 'tab_request',
@@ -1798,8 +1911,10 @@
       showToast('사장님께 근무기록 수정 요청을 보냈어요');
     }
 
-    function openLogEditRequestFromTabModal() {
-      const dateStr = `2026-12-${String(TODAY_DAY).padStart(2, '0')}`;
+    function openLogEditRequestFromTabModal(presetDateStr) {
+      const dateStr = (typeof presetDateStr === 'string' && presetDateStr.includes('-'))
+        ? presetDateStr
+        : (state.selectedDateStr || TODAY_STR);
       openSheet(`
         <div class="flex items-center justify-between mb-4">
           <h3 class="t-h1 font-bold text-[#191F28]">근무 기록 수정 요청</h3>
@@ -1809,7 +1924,7 @@
         <div class="space-y-4 mb-6">
           <div>
             <label class="block t-sub font-bold text-[#6B7684] mb-1.5">근무 날짜</label>
-            <input id="tabEditDate" type="date" value="${dateStr}" min="2026-12-01" max="2026-12-31" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
+            <input id="tabEditDate" type="date" value="${dateStr}" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -2078,6 +2193,23 @@
         }
       });
 
+      apiCall({
+        action: 'insert',
+        table: 'tab_request',
+        data: {
+          req_id: 'R_' + Date.now(),
+          store_id: 'S_001',
+          worker_id: '1',
+          worker_name: state.worker.name,
+          req_type: 'end_work',
+          title: `${dateVal} 근무 종료 요청`,
+          target_date: dateVal,
+          target_time: '',
+          reason: reason,
+          status: 'pending',
+          reject_reason: ''
+        }
+      });
       closeSheet();
       renderRequests();
       showToast('사장님께 근무 종료 요청을 보냈어요');
@@ -2197,7 +2329,7 @@
           </div>
         ` : `
           <div class="flex gap-2">
-            <input id="workerWaitlistEmail" type="email" placeholder="이메일 주소 입력" class="flex-1 h-[46px] px-3.5 rounded-xl bg-[#F2F4F6] t-sub font-semibold text-[#191F28] outline-none" />
+            <input id="workerWaitlistEmail" type="email" placeholder="이메일 주소 입력" class="flex-1 min-w-0 w-full h-[46px] px-3.5 rounded-xl bg-[#F2F4F6] t-sub font-semibold text-[#191F28] outline-none" />
             <button type="button" onclick="submitWorkerWaitlist()" class="tap-scale px-4 h-[46px] rounded-xl bg-[#0D9488] text-white t-sub font-bold shrink-0">알림 신청</button>
           </div>
         `}
@@ -2440,8 +2572,146 @@
     // =========================================================================
     // INITIALIZE APP
     // =========================================================================
+
+    let workerInitialSyncDone = false;
+    async function syncLiveSheetData(isPoll = false) {
+      const [workRes, reqRes] = await Promise.all([
+        apiCall({ action: 'read', table: 'tab_work' }),
+        apiCall({ action: 'read', table: 'tab_request' })
+      ]);
+      let updated = false;
+      let newAlert = null;
+      if (workRes && workRes.success && Array.isArray(workRes.rows)) {
+        workRes.rows.slice(-10).reverse().forEach(r => {
+          const wid = String(r.work_id || '');
+          if (!wid) return;
+          const existing = state.workLogs.find(l => l.id === wid);
+          if (existing) {
+            const newSt = r.status === 'approved' ? 'approved' : 'pending';
+            if (existing.status !== newSt) {
+              existing.status = newSt;
+              updated = true;
+            }
+          } else {
+            const dStr = /^\d{4}-\d{2}-\d{2}$/.test(String(r.work_date || '')) ? String(r.work_date) : TODAY_STR;
+            const [yy, mm, dd] = dStr.split('-').map(Number);
+            state.workLogs.unshift({
+              id: wid,
+              day: dd,
+              dateStr: dStr,
+              month: `${yy}년 ${mm}월`,
+              dateLabel: formatShortDateLabel(dStr),
+              start: String(r.start_time || '14:00'),
+              end: String(r.end_time || '18:00'),
+              hours: (r.hours_worked || 4) + '시간',
+              category: r.category === 'extra' ? 'extra' : 'regular',
+              reason: r.reason || '',
+              status: r.status === 'approved' ? 'approved' : 'pending',
+              checkInTime: String(r.start_time || '14:00'),
+              checkInDist: Number(r.distance_m || 14),
+              checkOutTime: String(r.end_time || '18:00'),
+              checkOutDist: Number(r.distance_m || 11)
+            });
+            updated = true;
+          }
+        });
+      }
+      if (reqRes && reqRes.success && Array.isArray(reqRes.rows)) {
+        const badgeMap = { extra_work: '추가 근무', log_edit: '기록 수정', shift_change: '일정 변경', end_work: '근무 종료', general: '일반 요청' };
+        reqRes.rows.reverse().forEach(r => {
+          const rid = String(r.req_id || '');
+          if (!rid) return;
+          const reqType = String(r.req_type || 'general');
+          const tDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.target_date || '')) ? String(r.target_date) : '';
+          const tTime = String(r.target_time || '');
+          const [tStart, tEnd] = tTime.includes('~') ? tTime.split('~').map(x => x.trim()) : ['14:00', '18:00'];
+
+          if (r.status === 'approved' && tDate && (reqType === 'owner_schedule' || reqType === 'extra_work' || reqType === 'log_edit')) {
+            const [yy, mm, dd] = tDate.split('-').map(Number);
+            const match = state.schedules.find(s => s.dateStr === tDate && s.start === tStart && s.end === tEnd);
+            if (match) {
+              if (match.status === 'pending') { match.status = tDate < TODAY_STR ? 'done' : 'scheduled'; updated = true; }
+            } else {
+              if (isPoll && workerInitialSyncDone && !newAlert && reqType === 'owner_schedule') {
+                newAlert = {
+                  title: '사장님이 스케줄을 업데이트했어요',
+                  body: `${r.title || tDate} (${tStart} ~ ${tEnd}) / 달력에서 확인해 보세요`,
+                  onTap: () => switchTab('calendar')
+                };
+              }
+              state.schedules.push({
+                id: 'wsync-' + rid,
+                dateStr: tDate,
+                day: dd,
+                start: tStart,
+                end: tEnd,
+                status: tDate < TODAY_STR ? 'done' : 'scheduled'
+              });
+              updated = true;
+            }
+          }
+
+          if (reqType !== 'owner_schedule') {
+            const existingReq = state.sentRequests.find(sr => sr.id === rid || (sr.title === r.title && sr.sub && sr.sub.includes(r.reason || '')));
+            if (existingReq) {
+              if (existingReq.status !== r.status) {
+                existingReq.status = r.status || 'pending';
+                if (isPoll && workerInitialSyncDone && !newAlert && (r.status === 'approved' || r.status === 'rejected')) {
+                  const stLabel = r.status === 'approved' ? '승인되었어요' : '반려되었어요';
+                  newAlert = {
+                    title: `보낸 요청이 ${stLabel}`,
+                    body: r.reject_reason ? `사유: ${r.reject_reason}` : `${existingReq.title} / 눌러서 확인해 보세요`,
+                    onTap: () => { switchTab('requests'); openSentRequestDetailModal(existingReq.id); }
+                  };
+                }
+                if (r.reject_reason) {
+                  existingReq.detail = existingReq.detail || {};
+                  existingReq.detail.rejectReason = r.reject_reason;
+                }
+                updated = true;
+              }
+            } else {
+              state.sentRequests.unshift({
+                id: rid,
+                type: reqType,
+                badge: badgeMap[reqType] || '일반 요청',
+                title: r.title || '요청',
+                sub: r.reason || '',
+                status: r.status || 'pending',
+                createdAt: '최근',
+                detail: {
+                  date: tDate,
+                  time: tTime,
+                  reason: r.reason || '',
+                  rejectReason: r.reject_reason || ''
+                }
+              });
+              updated = true;
+            }
+          }
+        });
+      }
+      if (updated) {
+        deduplicateWorkerSchedules();
+        renderApp();
+      }
+      if (!isPoll) workerInitialSyncDone = true;
+      if (isPoll && newAlert) {
+        showPushBanner(newAlert.title, newAlert.body, newAlert.onTap);
+      }
+    }
+
+    const LIVE_SYNC_ON = new URLSearchParams(window.location.search).get('sync') === 'on';
+
     window.addEventListener('DOMContentLoaded', () => {
+      initMultiMonthSchedules();
       renderApp();
+      if (LIVE_SYNC_ON) {
+        syncLiveSheetData(false);
+        setInterval(() => {
+          if (!document.hidden) syncLiveSheetData(true);
+        }, 5000);
+      }
     });
 
     // =========================================================================
