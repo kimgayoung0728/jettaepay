@@ -235,7 +235,7 @@
       const base = seedWorkers()[0];
       const isSeed = !identity || String(identity.id) === '1';
       const worker = Object.assign({}, base, {
-        storeName: '신촌 모닝브루', storeAddress: '서울 서대문구 연세로 24, 1층', gpsRadius: 100,
+        storeName: '신촌 모닝브루', storeAddress: '서울 서대문구 연세로 50, 연세대 제4공학관', gpsRadius: 100,
         bank: '카카오뱅크', accountNumber: '3333-09-****821', notifyBeforeShift: true, notifyPayday: true
       }, identity || {});
       worker.id = String(worker.id);
@@ -245,20 +245,24 @@
         fullLogStatusFilter: 'all', sentReqFilter: 'all',
         selectedBankTemp: worker.bank, bankAuthStep: 1, bankAuthTempAccount: '',
         worker,
-        workLogs: isSeed ? seedLogsFor(worker) : [],
-        schedules: isSeed ? seedSchedulesFor(worker) : generateFixedSchedules(worker, worker.startDate, SEED_SCHED_END),
+        workLogs: isSeed ? seedLogsFor(worker).concat([{ id: 'reqlog-sr-seed-x', workerId: worker.id, dateStr: SEED_PENDING_EXTRA.dateStr, start: SEED_PENDING_EXTRA.start, end: SEED_PENDING_EXTRA.end,
+          minutes: minutesBetween(SEED_PENDING_EXTRA.start, SEED_PENDING_EXTRA.end), category: 'extra', reason: SEED_PENDING_EXTRA.reason, status: 'pending', gpsMode: 'request', checkInTime: null, checkOutTime: null, reqId: 'sr-seed-x' }]) : [],
+        schedules: isSeed ? seedSchedulesFor(worker).concat([{ id: 'sx-sr-seed-x', workerId: worker.id, dateStr: SEED_PENDING_EXTRA.dateStr, start: SEED_PENDING_EXTRA.start, end: SEED_PENDING_EXTRA.end, kind: 'extra', reqId: 'sr-seed-x' }])
+          : generateFixedSchedules(worker, worker.startDate, SEED_SCHED_END),
         deletedSchedKeys: {},
         payStatus: {}, frozenPayslips: {},
         pendingActions: [],
         sentRequests: isSeed ? [
+          { id: 'sr-seed-x', seed: true, type: 'extra_work', badge: '추가 근무', title: SEED_PENDING_EXTRA.title, sub: `${SEED_PENDING_EXTRA.start} ~ ${SEED_PENDING_EXTRA.end} (4시간) / ${SEED_PENDING_EXTRA.reason}`,
+            status: 'pending', createdAt: '어제', detail: { date: SEED_PENDING_EXTRA.dateStr, time: `${SEED_PENDING_EXTRA.start} ~ ${SEED_PENDING_EXTRA.end} (4시간)`, reason: SEED_PENDING_EXTRA.reason } },
           { id: 'sr-2', type: 'extra_work', badge: '추가 근무', title: '11/21 (토) 추가 근무 요청', sub: '14:00 ~ 18:00 (4시간) / 토요일 오후 대타 근무',
             status: 'approved', createdAt: '11월 21일', detail: { date: '2026-11-21', time: '14:00 ~ 18:00 (4시간)', reason: '토요일 오후 대타 근무' } },
           { id: 'sr-3', type: 'general', badge: '일반 요청', title: '12/14 (월) 휴무 요청', sub: '가족 행사로 12월 14일 근무를 쉬고 싶어요',
             status: 'rejected', createdAt: '12월 1일', detail: { reason: '가족 행사로 12월 14일 월요일 근무를 쉬고 싶습니다.', rejectReason: '그날 단체 예약이 있어요. 12/16(수)과 바꿀 수 있을까요?' } }
         ] : [],
         generalNotices: isSeed ? [
-          { id: 'wn-1', title: '10월 근무분 급여가 입금되었어요', sub: `카카오뱅크 계좌로 ${formatWon((() => { const r = computePeriod(worker, seedLogsFor(worker), seedSchedulesFor(worker), '2026-10'); return r.regularPay + r.extraPay + r.holidayPay; })())} 입금 완료`, timeAgo: '11월 10일' },
-          { id: 'wn-2', title: '12월 4일 근무기록이 승인되었어요', sub: '14:00 ~ 19:00 (5시간)', timeAgo: '12월 4일' }
+          { id: 'wn-1', title: '10월 근무분 급여가 입금되었어요', sub: `카카오뱅크 계좌로 ${formatWon((() => { const r = computePeriod(worker, seedLogsFor(worker), seedSchedulesFor(worker), '2026-10'); return r.regularPay + r.extraPay + r.holidayPay; })())} 입금 완료`, timeAgo: '11월 14일' },
+          { id: 'wn-2', title: '12월 9일 근무기록이 승인되었어요', sub: '14:00 ~ 19:00 (5시간)', timeAgo: '12월 9일' }
         ] : [{ id: 'wn-join', title: `${esc(worker.storeName)}에 연결되었어요`, sub: `매주 ${worker.fixedDays.join(', ')} ${worker.fixedStart} ~ ${worker.fixedEnd} 일정이 등록됐어요`, timeAgo: '방금 전' }],
         decisions: {}, applied: {}, localEdits: {}
       };
@@ -476,8 +480,8 @@
       const w = W();
       const soMin = w.fixedDays.length * minutesBetween(w.fixedStart, w.fixedEnd);
       return soMin >= HOLIDAY_MIN_WEEKLY_MIN
-        ? `주 소정근로 ${formatMinutes(soMin)}: 15시간 이상이라 개근한 주마다 주휴수당이 붙어요`
-        : `주 소정근로 ${formatMinutes(soMin)}: 15시간 미만이라 주휴수당 대상이 아니에요`;
+        ? `주 ${formatMinutes(soMin)} 근무 계약이라 개근한 주마다 주휴수당이 붙어요`
+        : `주 ${formatMinutes(soMin)} 근무 계약이라 주휴수당 대상이 아니에요`;
     }
     function breakdownRows(r, ret, showPlanned) {
       const rows = [];
@@ -576,7 +580,7 @@
           </div>
           <p class="t-caption text-[#8B95A1] mb-2">${holidayNote()}</p>
           ${item.revising ? `<p class="t-caption font-bold text-[#D97706] mb-2">사장님이 명세를 수정하고 있어요: ${item.revising}</p>` : ''}
-          <p class="t-caption text-[#8B95A1] mb-5">기록과 다르면 수정 요청으로 사장님께 알려 주세요. 월급날 전날까지 사장님 수정이 없으면 이 금액으로 확정돼요.</p>
+          <p class="t-caption text-[#8B95A1] mb-5">기록과 다르면 수정 요청을 보내 주세요. 월급날 전날까지 수정이 없으면 이 금액으로 확정돼요.</p>
           <div class="flex gap-2.5">
             <button type="button" onclick="openPendingRejectModal('${item.id}')" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">수정 요청</button>
             <button type="button" onclick="resolvePendingAction('${item.id}', 'approve')" class="btn-primary-cta flex-[2] bg-[#0D9488] text-white">확인 완료</button>
@@ -699,7 +703,7 @@
         </div>
         <div class="space-y-2.5">
           <button id="gpsConfirmBtn" type="button" disabled onclick="confirmGpsAttendance('${mode}')" class="btn-primary-cta w-full bg-[#E5E8EB] text-[#8B95A1]">${isOut ? '퇴근 기록 완료하기' : '출근 기록 완료하기'}</button>
-          ${DEMO_GPS_ALLOWED ? `<button type="button" onclick="applyDemoStoreLocation('${mode}')" class="tap-scale w-full py-2.5 rounded-xl bg-[#F2F4F6] text-[#4E5968] t-caption font-bold">시연용 매장 위치 적용 (기록에 '시연용 위치'로 표시돼요)</button>` : ''}
+          ${DEMO_GPS_ALLOWED ? `<button type="button" onclick="applyDemoStoreLocation('${mode}')" class="tap-scale w-full py-2.5 rounded-xl bg-[#F2F4F6] text-[#4E5968] t-caption font-bold">시연용 위치로 인증하기</button>` : ''}
         </div>
       `);
       if (!navigator.geolocation) { currentGps = { status: 'error' }; setGpsUi('위치를 확인할 수 없어요', '이 기기에서 위치 기능을 쓸 수 없어요', false); return; }
@@ -716,7 +720,7 @@
     }
     function applyDemoStoreLocation(mode) {
       const dist = mode === 'out' ? 11 : 14;
-      currentGps = { status: 'ok', lat: 37.5586, lng: 126.9369, dist, inRadius: true, demo: true };
+      currentGps = { status: 'ok', lat: 37.56215, lng: 126.93578, dist, inRadius: true, demo: true };
       setGpsUi(`시연용 위치: 매장에서 ${dist}m`, '이 기록은 사장님 화면에 시연용 위치로 표시돼요', true, 'text-[#D97706]');
     }
     function nowHM() { const n = new Date(); return pad2(n.getHours()) + ':' + pad2(n.getMinutes()); }
@@ -748,7 +752,7 @@
         state.workLogs.unshift(log);
         if (!sched) state.schedules.push({ id: 'sx-' + localId, workerId: W().id, dateStr: TODAY_STR, start: timeStr, end: minToTime(Math.min(timeToMin(timeStr) + 60, 1439)), kind: 'extra', live: true });
         closeSheet(); renderApp();
-        showToast(`매장에서 ${gps.dist}m 위치 인증으로 출근을 기록했어요${sched ? '' : ' (일정 없는 날이라 추가 근무로 기록)'}`);
+        showToast(`출근했어요 (매장에서 ${gps.dist}m)${sched ? '' : ' / 추가 근무로 기록'}`);
         const res = await sendClockIn(gps, timeStr, log);
         if (res && res.skipped) return; // 1분 체험: 이 기기에만 기록
         if (res && res.success && res.work_id) {
@@ -764,7 +768,7 @@
           renderApp(); showToast(`서버 확인 결과 매장에서 ${res.distance_m}m 떨어져 있어 출근이 취소됐어요`);
         } else if (res && res.queued) {
           log.syncFailed = true; renderApp();
-          showToast('네트워크가 불안정해 출근 기록을 보낼 함에 보관했어요. 연결되면 자동으로 사장님께 전달돼요');
+          showToast('연결이 불안정해요. 출근 기록은 연결되면 자동으로 보내요');
         } else {
           state.workLogs = state.workLogs.filter(l => l !== log);
           state.schedules = state.schedules.filter(s => s.id !== 'sx-' + localId);
@@ -782,10 +786,7 @@
           if (sx) { sx.start = log.start; sx.end = timeStr; delete sx.live; }
         }
         closeSheet(); renderApp();
-        // 예정보다 짧게 일하면 이번 달 예상 급여가 줄어드는 이유를 바로 알려 준다
-        const planned = sched && log.category === 'regular' ? minutesBetween(sched.start, sched.end) : 0;
-        const shortNote = planned && mins < planned ? ` 예정 ${formatMinutes(planned)} 중 ${formatMinutes(mins)}만 근무로 기록돼 이번 달 예상 급여도 그만큼 바뀌어요.` : '';
-        showToast(`퇴근을 기록했어요 (${formatMinutes(mins)}). ${SYNC_MODE ? '사장님 승인 후 급여에 반영돼요.' : '체험 모드라 이 기기에만 저장돼요.'}${shortNote}`);
+        showToast(`퇴근했어요 (${formatMinutes(mins)}). ${SYNC_MODE ? '사장님 승인 후 급여에 반영돼요' : '체험 모드라 이 기기에만 저장돼요'}`);
         const res = await opCall({ action: 'clock', mode: 'OUT', worker_id: W().id, worker_name: W().name, work_date: TODAY_STR,
           work_id: /^W_\d{13}/.test(log.id) ? log.id : '', lat: gps.lat, lng: gps.lng, hours_worked: (mins / 60).toFixed(4),
           start_time: log.start, end_time: timeStr, demo: gps.demo ? '1' : '', since: getDemoEpoch() || 0 }, { timeoutMs: 15000 });
@@ -795,10 +796,10 @@
           renderApp(); showToast(`서버 확인 결과 매장에서 ${res.distance_m}m 떨어져 있어 퇴근이 취소됐어요`);
         } else if (res && res.queued) {
           log.syncFailed = true; renderApp();
-          showToast('네트워크가 불안정해 퇴근 기록을 보낼 함에 보관했어요. 연결되면 자동으로 사장님께 전달돼요');
+          showToast('연결이 불안정해요. 퇴근 기록은 연결되면 자동으로 보내요');
         } else if (res && res.error === 'NO_OPEN_RECORD') {
           log.syncFailed = true; renderApp();
-          showToast('서버에서 오늘 출근 기록을 찾지 못했어요. 요청함의 근무기록 수정 요청으로 사장님께 알려 주세요');
+          showToast('출근 기록을 찾지 못했어요. 기록 수정 요청을 보내 주세요');
         }
       }
     }
@@ -1218,7 +1219,7 @@
           </div>
           <div><label class="block t-sub font-bold text-[#6B7684] mb-1.5">사유</label><textarea id="extraWorkReason" rows="3" placeholder="예: 마감 정리로 2시간 더 근무했어요." class="w-full p-3.5 rounded-xl bg-[#F2F4F6] t-body text-[#191F28] outline-none resize-none"></textarea></div>
         </div>
-        <p class="t-caption text-[#8B95A1] mb-5">앞으로의 근무는 일반 요청으로 일정 조율을 부탁해 주세요. 승인되면 이번 달 급여에 들어가요.</p>
+        <p class="t-caption text-[#8B95A1] mb-5">승인되면 이번 달 급여에 들어가요.</p>
         <button type="button" onclick="submitExtraWorkRequest()" class="btn-primary-cta w-full bg-[#0D9488] text-white">사장님께 요청 보내기</button>
       `);
     }
@@ -1330,7 +1331,7 @@
           <div><label class="block t-sub font-bold text-[#6B7684] mb-1.5">마지막 근무 희망일</label><input id="workerEndDate" type="date" value="2026-12-18" min="${TODAY_STR}" class="w-full h-[48px] px-4 rounded-xl bg-[#F2F4F6] t-body font-semibold text-[#191F28] outline-none" /></div>
           <div><label class="block t-sub font-bold text-[#6B7684] mb-1.5">종료 사유</label><textarea id="workerEndReason" rows="2" placeholder="예: 다음 학기 학업 집중을 위해 12월 18일까지 근무하고 싶어요." class="w-full p-3.5 rounded-xl bg-[#F2F4F6] t-body text-[#191F28] outline-none resize-none"></textarea></div>
         </div>
-        <p class="t-caption text-[#8B95A1] mb-5">사장님이 승인하면 이후 일정이 정리되고, 남은 급여는 해당 월 근무분 월급날에 정산돼요.</p>
+        <p class="t-caption text-[#8B95A1] mb-5">남은 급여는 다음 월급날에 정산돼요.</p>
         <button type="button" onclick="submitEndWorkRequest()" class="btn-primary-cta w-full bg-[#0D9488] text-white">근무 종료 요청 보내기</button>
       `);
     }
@@ -1364,7 +1365,7 @@
       const accountSection = sectionWrap(`
         <h2 class="t-h2 font-bold text-[#191F28] mb-2">급여 수령 계좌</h2>
         <button type="button" onclick="openBankAuthModal(1)" class="tap-scale w-full py-3.5 flex items-center justify-between text-left">
-          <div><div class="t-body font-bold text-[#191F28]">${esc(w.bank)} ${esc(w.accountNumber)}</div><div class="t-sub text-[#8B95A1] mt-0.5">예금주 ${esc(w.name)} / 본인 계좌 (시연용 인증 화면)</div></div>${CHEVRON_SVG}
+          <div><div class="t-body font-bold text-[#191F28]">${esc(w.bank)} ${esc(w.accountNumber)}</div><div class="t-sub text-[#8B95A1] mt-0.5">예금주 ${esc(w.name)} / 본인 계좌</div></div>${CHEVRON_SVG}
         </button>`);
       const notifySection = sectionWrap(`
         <h2 class="t-h2 font-bold text-[#191F28] mb-2">알림 설정</h2>
@@ -1376,14 +1377,14 @@
         </div>`);
       const demoSection = sectionWrap(`
         <div class="flex items-center justify-between mb-1"><h2 class="t-h2 font-bold text-[#191F28]">시연 도구</h2><span class="t-caption font-bold text-[#0D9488]">발표 / 테스트용</span></div>
-        <p class="t-caption text-[#8B95A1] mb-3.5">명세 발송, 자동 승인, 입금은 사장님 기기의 타임머신에서 진행되고 이 기기에 알림으로 와요.</p>
+        <p class="t-caption text-[#8B95A1] mb-3.5">명세와 입금 알림은 사장님 폰의 타임머신에서 보내요.</p>
         <button type="button" onclick="triggerWorkerDemo('clockin')" class="tap-scale w-full py-3 px-3 rounded-xl bg-[#F0FDFA] text-left"><div class="t-caption font-bold text-[#0D9488]">출근 시간 알림 미리보기</div><div class="text-[12px] text-[#0F766E]/80 mt-0.5">눌러서 위치 인증 출근</div></button>
-        ${SYNC_MODE ? `<button type="button" onclick="openRoomEntrySheet(false)" class="tap-scale mt-2.5 w-full py-3 rounded-xl bg-[#F2F4F6] text-[#191F28] t-caption font-bold">시연방 ${getRoom() || '미연결'} / 다른 방 연결</button>` : `<p class="t-caption text-[#8B95A1] mt-2.5">1분 체험 모드: 기록은 이 기기에만 저장되고 다른 사람에게 전달되지 않아요.</p>`}
+        ${SYNC_MODE ? `<button type="button" onclick="openRoomEntrySheet(false)" class="tap-scale mt-2.5 w-full py-3 rounded-xl bg-[#F2F4F6] text-[#191F28] t-caption font-bold">시연방 ${getRoom() || '미연결'} / 다른 방 연결</button>` : `<p class="t-caption text-[#8B95A1] mt-2.5">체험 모드라 기록은 이 기기에만 저장돼요.</p>`}
         <button type="button" onclick="resetDemoAll()" class="tap-scale mt-2.5 w-full py-3 rounded-xl bg-[#FFF5F5] text-[#F04452] t-caption font-bold">${SYNC_MODE ? `시연방 ${getRoom()} 초기화 (두 기기 함께)` : '체험 처음부터 다시 (이 기기만)'}</button>`);
       const waitlistSaved = (() => { try { return localStorage.getItem('jp_worker_waitlist_email') || ''; } catch (e) { return ''; } })();
       const waitlistSection = sectionWrap(`
         <div class="flex items-center justify-between mb-1"><h2 class="t-h2 font-bold text-[#191F28]">정식 출시 알림 신청</h2><span class="t-caption font-bold text-[#0D9488]">출시 소식</span></div>
-        <p class="t-caption text-[#8B95A1] mb-3.5">제때페이가 정식 출시되면 입력하신 이메일로 가장 먼저 알려드려요.</p>
+        <p class="t-caption text-[#8B95A1] mb-3.5">출시되면 이메일로 가장 먼저 알려 드려요.</p>
         ${waitlistSaved ? `<div class="p-3.5 rounded-xl bg-[#F0FDFA] text-[#0D9488] t-sub font-bold flex items-center justify-between"><span>신청 완료 (${esc(waitlistSaved)})</span><button type="button" onclick="localStorage.removeItem('jp_worker_waitlist_email'); renderMyPage();" class="t-caption underline font-semibold text-[#0D9488]/80">변경</button></div>`
           : `<div class="flex gap-2"><input id="workerWaitlistEmail" type="email" placeholder="이메일 주소 입력" class="flex-1 min-w-0 w-full h-[46px] px-3.5 rounded-xl bg-[#F2F4F6] t-sub font-semibold text-[#191F28] outline-none" /><button type="button" onclick="submitWorkerWaitlist()" class="tap-scale px-4 h-[46px] rounded-xl bg-[#0D9488] text-white t-sub font-bold shrink-0">알림 신청</button></div>`}`);
       content.innerHTML = `<div class="p-4 space-y-3.5"><div class="px-1 flex items-center justify-between"><h1 class="t-h1 font-bold text-[#191F28]">설정</h1><span class="t-sub font-semibold text-[#6B7684]">${esc(w.name)}</span></div>${storeSection}${accountSection}${notifySection}${waitlistSection}${demoSection}</div>`;
@@ -1450,7 +1451,7 @@
           <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
         </div>
         <div class="mb-5"><label class="block t-sub font-bold text-[#6B7684] mb-1.5">가입코드</label><input id="joinCodeInput" type="text" placeholder="예: JT-4821" class="w-full h-[50px] px-4 rounded-xl bg-[#F2F4F6] t-h2 font-bold text-[#191F28] uppercase tracking-wider outline-none" /></div>
-        <p class="t-caption text-[#8B95A1] mb-5">사장님 앱에서 발급받은 코드(JT-0000)를 입력하면 시급과 고정 스케줄이 연동돼요. JT-4821은 시연용 기본 계정(김민수)이에요.</p>
+        <p class="t-caption text-[#8B95A1] mb-5">사장님께 받은 코드를 입력해 주세요. (시연 계정: JT-4821)</p>
         <button type="button" onclick="connectStoreByCode()" class="btn-primary-cta w-full bg-[#0D9488] text-white">매장 연결하기</button>
       `);
     }
@@ -1723,6 +1724,15 @@
 
           // 내가 보낸 요청 (다른 기기에서 보낸 것도 재생)
           let sr = state.sentRequests.find(x => x.id === rid);
+          // 시연 시작 때부터 '대기중'이던 기본 요청(사장님 화면 예시)에 대한 결과면 그 요청에 이어 붙인다 (중복 요청 방지)
+          if (!sr) {
+            const seedSr = state.sentRequests.find(x => x.seed && x.status === 'pending' && x.type === t && (x.detail || {}).date === tDate);
+            if (seedSr) {
+              const old = seedSr.id; seedSr.id = rid; delete seedSr.seed; sr = seedSr; updated = true;
+              state.workLogs.forEach(l => { if (l.reqId === old) { l.reqId = rid; l.id = 'reqlog-' + rid; } });
+              state.schedules.forEach(s => { if (s.reqId === old) { s.reqId = rid; s.id = 'sx-' + rid; } });
+            }
+          }
           if (!sr) {
             sr = { id: rid, type: t, badge: badgeMap[t] || '일반 요청', title: r.title || '요청', sub: r.reason || '', status: 'pending', createdAt: '최근',
               detail: { date: tDate, time: range ? `${range.start} ~ ${range.end}` : '', reason: r.reason || '', rejectReason: '' } };
