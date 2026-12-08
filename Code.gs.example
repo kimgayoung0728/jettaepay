@@ -31,7 +31,7 @@ const TOSS_TEST_SECRET_KEY = 'YOUR_TOSS_TEST_SECRET_KEY'; // test_gsk_... (테�
 
 const SERVER_VERSION = 'v10';
 const ALLOW_DEMO_GPS = true;   // 발표, 실내 시연 기간에만 true. false 면 demo=1 출퇴근을 거부
-const STORE = { id: 'S_001', lat: 37.5585, lng: 126.9368, radius: 100 };
+const STORE = { id: 'S_001', lat: 37.56209, lng: 126.93569, radius: 100 };
 
 const READ_TABLES = ['tab_work', 'tab_request', 'tab_worker', 'tab_pay'];
 const INSERT_TABLES = ['tab_request', 'tab_worker', 'tab_event', 'tab_store', 'tab_ab'];

@@ -198,7 +198,7 @@
             const r = computePeriod(w, logs, sch, p);
             const total = r.regularPay + r.extraPay + r.holidayPay;
             items.push({ id: w.id, key: `${w.id}|${p}`, name: w.name, color: w.color, period: p, periodLabel: `${shortPeriodLabel(p)} 근무분`, payDate: pd,
-              status: `${formatShortDateLabel(pd)} ${pd < TODAY_STR ? '지급 완료' : '지급 예정'}`, charge: pd < TODAY_STR,
+              status: `${formatShortDateLabel(pd)} 지급`, charge: true,
               regularMin: r.regularMin, regularPay: r.regularPay, extraMin: r.extraMin, extraPay: r.extraPay, holidayPay: r.holidayPay, amount: total });
           }
         });
@@ -272,7 +272,7 @@
           <section class="rounded-[22px] p-6 bg-[#004D40] text-white">
             <div class="flex items-center justify-between gap-2">
               <span class="t-sub font-medium text-white/80">${formatShortDateLabel(pl.billDate)} 카드 결제 / 급여 정산</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/15 t-caption font-bold text-[#FFD700]">지급 완료 ${chargeItems().length}건</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 t-caption font-bold text-[#FFD700]">급여 ${chargeItems().length}건</span>
             </div>
             <div class="t-hero font-extrabold tabular-nums mt-2">${formatWon(total)}</div>
             <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between t-sub"><span class="text-white/75">매장명</span><span class="font-bold text-white">${esc(pl.storeName)}</span></div>
@@ -291,9 +291,8 @@
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color};"></span>
                     <div class="min-w-0"><div class="font-semibold text-[#191F28] flex items-center gap-1"><span>${esc(it.name)}</span><span class="t-caption text-[#8B95A1]">${esc(it.periodLabel || '')}</span>${CHEVRON_SVG}</div><div class="t-caption text-[#8B95A1]">${esc(it.status)}</div></div>
                   </div>
-                  <span class="font-bold tabular-nums shrink-0 ${it.charge === false || isBilled(it) ? 'text-[#B0B8C1] line-through' : 'text-[#191F28]'}">${formatWon(it.amount)}</span>
+                  <span class="font-bold tabular-nums shrink-0 ${isBilled(it) ? 'text-[#B0B8C1]' : 'text-[#191F28]'}">${formatWon(it.amount)}</span>
                 </button>`).join('')}
-              ${pl.items.some(it => it.charge === false || isBilled(it)) ? `<div class="t-caption text-[#8B95A1] pt-1">회색 금액은 아직 지급 전이거나 이미 결제한 항목이라 이번 결제에서 빠져요.</div>` : ''}
               <div class="pt-3 receipt-dashed flex items-center justify-between t-sub"><span class="text-[#6B7684]">제때페이 이용 수수료</span><span class="font-bold text-[#004D40]">0원 (베타 무료)</span></div>
               <div class="flex items-center justify-between pt-1"><span class="t-body font-bold text-[#191F28]">최종 결제 금액</span><span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span></div>
             </div>
@@ -303,9 +302,9 @@
             <div id="toss-agreement"></div>
             <div id="tossFallbackBox" class="hidden p-4">
               <div class="t-h2 font-bold text-[#191F28] mb-1">결제위젯을 불러오지 못했어요</div>
-              <p class="t-sub text-[#6B7684] mb-3">네트워크나 브라우저 설정으로 토스 결제창을 열 수 없어요. 새로고침하거나 Safari/Chrome 기본 브라우저에서 다시 열어 주세요.</p>
+              <p class="t-sub text-[#6B7684] mb-3">새로고침하거나 Safari, Chrome에서 다시 열어 주세요.</p>
               <button type="button" onclick="mountTossWidget()" class="tap-scale w-full py-3 rounded-xl bg-[#F2F4F6] t-sub font-bold text-[#191F28] mb-2">결제위젯 다시 불러오기</button>
-              <button type="button" onclick="openMockConfirmSheet()" class="tap-scale w-full py-3 rounded-xl bg-[#FFF8E1] t-sub font-bold text-[#92400E]">시연용 모의 결제로 진행 (토스 미연동, MOCK_PAID로 기록)</button>
+              <button type="button" onclick="openMockConfirmSheet()" class="tap-scale w-full py-3 rounded-xl bg-[#FFF8E1] t-sub font-bold text-[#92400E]">시연용 모의 결제로 진행</button>
             </div>
           </section>
         </div>
@@ -377,7 +376,7 @@
       const total = getTotalAmount();
       openSheet(`
         <div class="flex items-center justify-between mb-4"><h3 class="t-h1 font-extrabold text-[#191F28]">모의 결제 확인</h3><button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button></div>
-        <div class="p-4 rounded-2xl bg-[#FFF8E1] text-[#92400E] t-sub font-semibold mb-4">토스 결제창 없이 진행하는 시연용 모의 결제예요. 실제 승인 기록이 아니라 MOCK_PAID로 저장돼요.</div>
+        <div class="p-4 rounded-2xl bg-[#FFF8E1] text-[#92400E] t-sub font-semibold mb-4">토스 결제창 없이 진행하는 시연용 결제예요. 기록에는 모의 결제로 남아요.</div>
         <div class="p-4 rounded-2xl bg-[#F8F9FA] t-sub mb-6 flex justify-between items-center"><span class="t-body font-bold text-[#191F28]">결제 금액</span><span class="t-h1 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span></div>
         <div class="flex gap-2.5"><button type="button" onclick="closeSheet()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">취소</button><button type="button" onclick="executeMockPayment()" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">모의 결제 진행</button></div>`);
     }
@@ -476,6 +475,8 @@
         const pl = JSON.parse(raw);
         if (pl && Array.isArray(pl.items)) state.payload = Object.assign(state.payload, pl);
       } catch (e) {}
+      // 결제 화면은 결제일 시점: 이번 주기 월급날은 모두 지난 상태로 보여 준다
+      state.payload.items.forEach(it => { it.charge = !it.billed; it.status = `${formatShortDateLabel(it.payDate)} 지급${it.billed ? ' / 결제 완료' : ''}`; });
     }
 
     // 서버 결제 승인 키와 이 페이지의 클라이언트 키가 짝이 맞는지 미리 알려 준다 (발표 중 '결제 승인 실패' 방지)
