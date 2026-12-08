@@ -128,7 +128,8 @@ async function apiCall(params, opts = {}) {
     return await res.json();
   } catch (err) {
     console.warn('API 호출 실패:', err);
-    return { success: false, error: String(err && err.message || err) };
+    // network: 서버에 닿지 못함(연결 끊김, 시간 초과). 서버가 오류로 답한 것과 구분한다
+    return { success: false, network: true, error: String(err && err.message || err) };
   }
 }
 
@@ -219,16 +220,19 @@ async function flushOutbox() {
   outboxBusy = true;
   // 순서대로 보내고, 네트워크 실패가 나면 그 뒤는 다음 동기화로 미룬다 (출근 → 퇴근 순서 보장)
   let i = 0;
+  const kept = [];
   for (; i < list.length; i++) {
     const p = list[i];
     const res = await apiCall(p, { timeoutMs: 12000 });
     if (res && res.success) continue;
     if (isFinalError(res)) continue;               // 확정 거절은 버림
+    if (res && res.network) break;                 // 서버에 못 닿음: 뒤 항목도 다음 동기화 때 순서대로
+    // 서버가 오류로 답함(일시적 잠금 등): 몇 번만 다시 시도하고, 뒤 항목은 막지 않는다
     p._tries = (p._tries || 0) + 1;
-    if (p._tries >= 15) continue;                  // 계속 실패하는 항목은 포기 (뒤 항목을 막지 않게)
-    break;
+    if (p._tries < 3) kept.push(p);
+    if (p.action === 'clock' && p.mode === 'IN' && p._tries < 3) { i++; break; } // 출근이 안 됐으면 퇴근은 기다림
   }
-  const left = list.slice(i);
+  const left = kept.concat(list.slice(i));
   // 보내는 동안 새로 쌓인 항목 유지
   const now = outboxList();
   outboxSave(left.concat(now.slice(list.length)));
