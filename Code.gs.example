@@ -1,0 +1,310 @@
+/**
+ * 제때페이 (JettaePay) Google Apps Script 백엔드 v10 (민감 정보 마스킹본)
+ * 배포: 아래 3개 상수 입력 → 배포 > 새 배포 > 웹 앱 (실행: 나, 액세스: 모든 사용자)
+ * 코드를 바꾼 뒤에는 반드시 '배포 관리 > 새 버전'으로 다시 배포해야 반영된다.
+ *
+ * v10 변경점
+ * - clock IN: 같은 방의 마지막 시연 초기화(demo_reset) 이전에 열린 기록은 재사용하지 않음 (리허설 잔여 기록 때문에 출근이 상대 기기에 안 보이던 문제)
+ * - read 에 tab_pay 추가 (결제 기록을 다른 브라우저/기기와 공유, payment_key 는 돌려주지 않음)
+ * - confirm_payment 가 pay_keys(결제한 급여 항목)를 함께 기록 (tab_pay 에 pay_keys 열 필요)
+ * - ping 이 server_time(기기 시계 보정용)과 toss_key_docs(문서 공용 키 여부)를 알려 줌
+ * - update_status, update_row 는 요청한 방(store_id)의 행만 바꿀 수 있음
+ *
+ * v9 변경점
+ * - 시연방: 모든 행의 store_id 를 'S_001-방코드' 로 받아 그대로 저장, read 는 store_id 가 같은 행만 반환
+ * - ping 이 서버 버전과 결제 승인 키 설정 여부를 알려 준다 (사장님 설정 탭에 표시)
+ * - ALLOW_DEMO_GPS: 시연용 위치(demo=1)를 받을지 서버에서 결정 (발표 후 false)
+ * - worker_join: 가입코드 한 건만 확인해 연결 (가입코드 목록은 더 이상 공개 조회 불가)
+ * - clock 이 category(정기/추가)와 reason 을 함께 기록
+ *
+ * v8 변경점
+ * - 허용된 탭과 액션만 처리 (수업 7주차 보안 권고 반영: 임의 탭 read/update 차단)
+ * - 문자열은 '일반 텍스트' 서식으로 저장 → 시간/날짜가 1899-12-30T..Z 로 바뀌지 않음
+ * - 동시 요청에도 행이 겹치지 않도록 LockService 사용
+ * - clock: 서버가 매장 반경을 다시 판정 (시연용 위치는 gps_mode=demo 로 표시)
+ * - update_row: 알바생과 합의된 근무기록 수정을 tab_work 원본에 반영
+ * - confirm_payment: 토스페이먼츠 결제 승인 API 호출 + order_id 중복 기록 방지
+ */
+const SPREADSHEET_ID = 'YOUR_GOOGLE_SPREADSHEET_ID';
+const ADMIN_EMAIL = 'YOUR_NOTIFICATION_EMAIL@example.com';
+const TOSS_TEST_SECRET_KEY = 'YOUR_TOSS_TEST_SECRET_KEY'; // test_gsk_... (테스트 시크릿 키)
+
+const SERVER_VERSION = 'v10';
+const ALLOW_DEMO_GPS = true;   // 발표, 실내 시연 기간에만 true. false 면 demo=1 출퇴근을 거부
+const STORE = { id: 'S_001', lat: 37.5585, lng: 126.9368, radius: 100 };
+
+const READ_TABLES = ['tab_work', 'tab_request', 'tab_worker', 'tab_pay'];
+const INSERT_TABLES = ['tab_request', 'tab_worker', 'tab_event', 'tab_store', 'tab_ab'];
+const STATUS_TABLES = { tab_work: ['working', 'pending', 'approved', 'rejected', 'deleted'], tab_request: ['pending', 'approved', 'rejected'] };
+const UPDATE_FIELDS = {
+  tab_work: ['start_time', 'end_time', 'hours_worked', 'status'],
+  tab_worker: []
+};
+
+function doGet(e) {
+  const p = (e && e.parameter) ? e.parameter : {};
+  const action = p.action || 'ping';
+  let result = { success: true, action: action };
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (action === 'ping') {
+      result.version = SERVER_VERSION;
+      result.toss_key_set = TOSS_TEST_SECRET_KEY.indexOf('YOUR_') !== 0;
+      result.demo_gps = ALLOW_DEMO_GPS;
+      result.server_time = Date.now();
+      // 결제위젯 클라이언트 키와 짝이 맞는지 화면에서 확인할 수 있게 (문서 공용 키 test_gsk_docs_ 사용 여부만 알려 줌)
+      result.toss_key_docs = TOSS_TEST_SECRET_KEY.indexOf('test_gsk_docs_') === 0;
+    } else if (action === 'read') {
+      if (READ_TABLES.indexOf(p.table) === -1) throw new Error('read not allowed: ' + p.table);
+      // 시연방 단위로만 조회 (가입코드가 있는 tab_worker 는 방 코드가 있어야 조회 가능)
+      const storeId = String(p.store_id || '');
+      if (!storeId || ((p.table === 'tab_worker' || p.table === 'tab_pay') && storeId.indexOf('-') === -1)) throw new Error('store_id required');
+      const sheet = ss.getSheetByName(p.table);
+      result.rows = sheet ? sheetToObjects_(sheet).filter(function (r) { return String(r.store_id) === storeId; }) : [];
+      if (p.table === 'tab_pay') result.rows = result.rows.map(function (r) { const o = Object.assign({}, r); delete o.payment_key; return o; });
+    } else if (action === 'worker_join') {
+      result = withLock_(function () { return handleWorkerJoin_(ss, p); });
+    } else if (action === 'insert') {
+      if (INSERT_TABLES.indexOf(p.table) === -1) throw new Error('insert not allowed: ' + p.table);
+      const sheet = ss.getSheetByName(p.table);
+      if (!sheet) throw new Error('no sheet: ' + p.table);
+      withLock_(function () { appendObject_(sheet, JSON.parse(p.data || '{}')); });
+      result.inserted = true;
+    } else if (action === 'clock') {
+      result = withLock_(function () { return handleClock_(ss, p); });
+    } else if (action === 'update_status') {
+      result = withLock_(function () { return handleUpdateStatus_(ss, p); });
+    } else if (action === 'update_row') {
+      result = withLock_(function () { return handleUpdateRow_(ss, p); });
+    } else if (action === 'run_cycle') {
+      result = handleRunCycle_(p);
+    } else if (action === 'confirm_payment') {
+      result = withLock_(function () { return handleConfirmPayment_(ss, p); });
+    } else {
+      throw new Error('unknown action: ' + action);
+    }
+  } catch (err) {
+    result = { success: false, error: String(err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function handleClock_(ss, p) {
+  const sheet = ss.getSheetByName('tab_work');
+  const rows = sheetToObjects_(sheet);
+  const mode = String(p.mode || 'IN').toUpperCase();
+  const workerId = String(p.worker_id || '');
+  if (!workerId) return { success: false, error: 'worker_id required' };
+  const workDate = p.work_date || Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const isDemo = String(p.demo || '') === '1';
+  if (isDemo && !ALLOW_DEMO_GPS) return { success: false, error: 'DEMO_GPS_DISABLED' };
+  const storeId = String(p.store_id || STORE.id);
+  const dist = calcHaversine_(Number(p.lat), Number(p.lng), STORE.lat, STORE.lng);
+  if (!isDemo && !(dist <= STORE.radius)) {
+    return { success: false, error: 'OUT_OF_RADIUS', distance_m: dist };
+  }
+  const gpsMode = isDemo ? 'demo' : 'gps';
+
+  if (mode === 'IN') {
+    // 같은 날 이미 열린 기록이 있으면 새로 만들지 않고 그 기록을 돌려준다 (새로고침 후 재출근 방지)
+    // 단, 이 방의 마지막 시연 초기화 이전 기록(리허설 잔여)은 재사용하지 않는다: 두 앱은 초기화 이후 기록만 읽기 때문
+    const since = Math.max(Number(p.since) || 0, lastResetTs_(ss, storeId));
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      if (String(r.store_id) === storeId && String(r.worker_id) === workerId && String(r.work_date) === workDate && !r.end_time && r.status !== 'deleted'
+          && idTs_(r.work_id) >= since) {
+        return { success: true, work_id: r.work_id, reused: true, distance_m: r.in_distance_m || r.distance_m };
+      }
+    }
+    const workId = 'W_' + Date.now();
+    appendObject_(sheet, {
+      work_id: workId, store_id: storeId, worker_id: workerId, worker_name: p.worker_name || '',
+      work_date: workDate, start_time: p.start_time || '', end_time: '', hours_worked: '',
+      distance_m: dist, in_distance_m: dist, status: 'working', category: p.category === 'extra' ? 'extra' : 'regular', reason: p.reason || '', gps_mode: gpsMode
+    });
+    return { success: true, work_id: workId, distance_m: dist, gps_mode: gpsMode };
+  }
+
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const sinceOut = p.work_id ? 0 : Math.max(Number(p.since) || 0, lastResetTs_(ss, storeId));
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    const match = p.work_id ? (String(r.work_id) === String(p.work_id) && String(r.store_id) === storeId)
+      : (String(r.store_id) === storeId && String(r.worker_id) === workerId && !r.end_time && r.status !== 'deleted' && idTs_(r.work_id) >= sinceOut);
+    if (match) {
+      if (r.end_time) return { success: true, work_id: r.work_id, already_closed: true };
+      const rowNum = i + 2;
+      setCellByHeader_(sheet, headers, rowNum, 'end_time', p.end_time || '');
+      setCellByHeader_(sheet, headers, rowNum, 'hours_worked', String(Number(p.hours_worked || 0)));
+      setCellByHeader_(sheet, headers, rowNum, 'distance_m', dist);
+      setCellByHeader_(sheet, headers, rowNum, 'status', 'pending');
+      if (isDemo) setCellByHeader_(sheet, headers, rowNum, 'gps_mode', 'demo');
+      return { success: true, work_id: r.work_id, distance_m: dist };
+    }
+  }
+  return { success: false, error: 'NO_OPEN_RECORD' };
+}
+
+function idTs_(id) { const m = String(id || '').match(/(\d{13})/); return m ? Number(m[1]) : 0; }
+function lastResetTs_(ss, storeId) {
+  const sheet = ss.getSheetByName('tab_request');
+  if (!sheet) return 0;
+  let max = 0;
+  sheetToObjects_(sheet).forEach(function (r) { if (String(r.store_id) === storeId && String(r.req_type) === 'demo_reset') max = Math.max(max, idTs_(r.req_id)); });
+  return max;
+}
+// 다른 방의 행은 바꾸지 못하게
+function sameStore_(row, p) {
+  if (!p.store_id) return false;
+  return String(row.store_id || '') === String(p.store_id);
+}
+
+function handleUpdateStatus_(ss, p) {
+  const allowed = STATUS_TABLES[p.table];
+  if (!allowed) return { success: false, error: 'update not allowed: ' + p.table };
+  if (allowed.indexOf(String(p.status)) === -1) return { success: false, error: 'bad status' };
+  const sheet = ss.getSheetByName(p.table);
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const idCol = headers[0];
+  const rows = sheetToObjects_(sheet);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][idCol]) === String(p.id)) {
+      if (!sameStore_(rows[i], p)) return { success: false, error: 'STORE_MISMATCH' };
+      const rowNum = i + 2;
+      setCellByHeader_(sheet, headers, rowNum, 'status', p.status);
+      if (p.reject_reason !== undefined) setCellByHeader_(sheet, headers, rowNum, 'reject_reason', p.reject_reason);
+      return { success: true, updated: true };
+    }
+  }
+  return { success: false, error: 'Row not found' };
+}
+
+function handleUpdateRow_(ss, p) {
+  const allowed = UPDATE_FIELDS[p.table];
+  if (!allowed) return { success: false, error: 'update_row not allowed: ' + p.table };
+  if (p.table === 'tab_worker') return { success: false, error: 'use worker_join' };
+  const fields = JSON.parse(p.fields || '{}');
+  const sheet = ss.getSheetByName(p.table);
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const idCol = headers[0];
+  const rows = sheetToObjects_(sheet);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][idCol]) === String(p.id)) {
+      if (!sameStore_(rows[i], p)) return { success: false, error: 'STORE_MISMATCH' };
+      Object.keys(fields).forEach(function (k) {
+        if (allowed.indexOf(k) !== -1) setCellByHeader_(sheet, headers, i + 2, k, String(fields[k]));
+      });
+      return { success: true, updated: true };
+    }
+  }
+  return { success: false, error: 'Row not found' };
+}
+
+// 가입코드 한 건 확인 + 연결 처리. 코드 목록 전체는 돌려주지 않는다
+function handleWorkerJoin_(ss, p) {
+  const code = String(p.code || '').toUpperCase();
+  if (!/^JT-\d{4}$/.test(code)) return { success: false, error: 'BAD_CODE' };
+  const sheet = ss.getSheetByName('tab_worker');
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const rows = sheetToObjects_(sheet);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i].invite_code).toUpperCase() === code) {
+      setCellByHeader_(sheet, headers, i + 2, 'status', 'active');
+      const r = rows[i];
+      return { success: true, worker: { worker_id: r.worker_id, store_id: r.store_id, name: r.name, wage: r.wage, payday: r.payday,
+        fixed_days: r.fixed_days, fixed_start: r.fixed_start, fixed_end: r.fixed_end, status: 'active' } };
+    }
+  }
+  return { success: false, error: 'NOT_FOUND' };
+}
+
+function handleRunCycle_(p) {
+  const stage = p.stage || 'D3_SPEC';
+  const subject = '[제때페이 관리자 사본] ' + (p.store_name || '') + ' - ' + stage;
+  const body = '시연용 타임머신에서 ' + (p.worker_name || '') + '님 급여 정산 단계(' + stage + ')가 실행되었습니다. 금액: ' + (p.amount || '-') +
+    '\n(사장님과 알바생에게는 앱 알림으로 전달되며, 이 메일은 운영자 확인용 사본입니다.)';
+  if (ADMIN_EMAIL && ADMIN_EMAIL.indexOf('@example.com') === -1) MailApp.sendEmail(ADMIN_EMAIL, subject, body);
+  return { success: true, stage: stage };
+}
+
+function handleConfirmPayment_(ss, p) {
+  const sheet = ss.getSheetByName('tab_pay');
+  const orderId = String(p.order_id || '');
+  if (!orderId) return { success: false, error: 'order_id required' };
+  // 같은 주문번호는 한 번만 기록 (성공 화면 새로고침, 뒤로가기 재진입 대비)
+  const existing = sheetToObjects_(sheet).filter(function (r) { return String(r.order_id) === orderId; })[0];
+  if (existing) return { success: existing.status === 'PAID' || existing.status === 'MOCK_PAID', status: existing.status, duplicate: true };
+
+  const amount = Number(p.amount || 0);
+  let status = 'MOCK_PAID';
+  let detail = '';
+  const isMock = String(p.mock || '') === '1';
+  if (!isMock) {
+    if (TOSS_TEST_SECRET_KEY.indexOf('YOUR_') === 0) return { success: false, status: 'FAILED', error: 'TOSS_SECRET_NOT_SET' };
+    const res = UrlFetchApp.fetch('https://api.tosspayments.com/v1/payments/confirm', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Basic ' + Utilities.base64Encode(TOSS_TEST_SECRET_KEY + ':') },
+      payload: JSON.stringify({ paymentKey: p.payment_key, orderId: orderId, amount: amount }),
+      muteHttpExceptions: true
+    });
+    const code = res.getResponseCode();
+    const body = JSON.parse(res.getContentText() || '{}');
+    if (code === 200 && body.status === 'DONE') { status = 'PAID'; detail = body.method || ''; }
+    else return { success: false, status: 'FAILED', error: (body && body.message) || ('HTTP ' + code), code: body && body.code };
+  }
+  appendObject_(sheet, {
+    pay_id: 'PAY_' + Date.now(), store_id: p.store_id || STORE.id, store_name: p.store_name || '',
+    pay_month: p.pay_month || '', amount: amount, order_id: orderId, payment_key: p.payment_key || '', status: status,
+    pay_keys: String(p.pay_keys || '')
+  });
+  return { success: true, status: status, method: detail };
+}
+
+function calcHaversine_(lat1, lon1, lat2, lon2) {
+  if (!isFinite(lat1) || !isFinite(lon1)) return 999999;
+  const R = 6371000;
+  const toRad = function (d) { return d * Math.PI / 180; };
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function sheetToObjects_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0];
+  return values.slice(1).map(function (row) {
+    const obj = {};
+    headers.forEach(function (h, idx) { obj[h] = row[idx]; });
+    return obj;
+  });
+}
+
+// 문자열은 일반 텍스트(@) 서식으로 저장해 시트가 시간/날짜로 자동 변환하지 않게 한다
+function appendObject_(sheet, obj) {
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const row = headers.map(function (h) {
+    if (h === 'time_stamp' && !obj[h]) return new Date();
+    return obj[h] !== undefined && obj[h] !== null ? obj[h] : '';
+  });
+  const formats = row.map(function (v) { return v instanceof Date ? 'yyyy-mm-dd hh:mm:ss' : (typeof v === 'number' ? '0.####' : '@'); });
+  const range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length);
+  range.setNumberFormats([formats]);
+  range.setValues([row.map(function (v) { return typeof v === 'string' ? v : v; })]);
+}
+
+function setCellByHeader_(sheet, headers, rowNum, headerName, val) {
+  const idx = headers.indexOf(headerName);
+  if (idx === -1) return;
+  const cell = sheet.getRange(rowNum, idx + 1);
+  if (typeof val === 'string') cell.setNumberFormat('@');
+  cell.setValue(val);
+}

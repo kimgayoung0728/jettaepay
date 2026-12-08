@@ -5,5 +5,19 @@
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#004D40",
-  "description": "출퇴근 위치 인증부터 주휴수당 자동 계산, 월급날 정시 지급 및 카드 유연 정산 서비스"
+  "description": "출퇴근 위치 인증부터 주휴수당 자동 계산, 월급날 정시 지급 및 카드 유연 정산 서비스",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

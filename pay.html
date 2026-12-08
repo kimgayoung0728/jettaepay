@@ -130,6 +130,12 @@
       animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <style>
+    /* iOS Safari: 16px 미만 입력창(t-sub, t-caption)은 포커스 시 화면이 확대되므로 입력 글자만 16px로 고정 */
+    @supports (-webkit-touch-callout: none) { input.t-sub, input.t-caption, select.t-sub, select.t-caption, textarea.t-sub, textarea.t-caption { font-size: 16px !important; } }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -164,669 +170,365 @@
     </div>
   </div>
 
+  <script src="./core.js"></script>
   <script>
 
     // =========================================================================
-    // BACKEND API CONNECTOR (Google Apps Script)
+    // 제때페이 급여 결제 (토스페이먼츠 v2 결제위젯, 테스트 키)
+    // - 결제 성공 리다이렉트 후 서버(Apps Script)가 토스 결제 승인 API를 호출해야 PAID
+    // - 같은 주문번호는 한 번만 처리 (새로고침, 뒤로가기 재진입 대비)
+    // - 요청 금액과 리다이렉트 금액이 다르면 승인하지 않음
+    // - 위젯을 못 불러오면 '모의 결제'로만 진행하고 MOCK_PAID로 구분해 기록
     // =========================================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbw-49EygA9PcbPlqzBiXHoJ3quJXP8qTdauQJBuhNadyqi29cy7Ae03J-SEmOZWeu_p/exec";
-
-    async function apiCall(params) {
-      try {
-        const qs = new URLSearchParams();
-        Object.keys(params).forEach(k => {
-          const v = params[k];
-          if (v !== undefined && v !== null) {
-            qs.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
-          }
-        });
-        const url = API_URL + "?" + qs.toString();
-        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve({ success: true, timeoutFallback: true }), 3500));
-        const fetchPromise = fetch(url, { method: "GET" }).then(r => r.json()).catch(err => ({ success: false, error: err.message }));
-        return await Promise.race([fetchPromise, timeoutPromise]);
-      } catch (err) {
-        console.warn("API 호출 실패(오프라인/로컬 폴백):", err);
-        return { success: false, error: err.message };
-      }
-    }
-
-    function getVisitorId() {
-      let vid = localStorage.getItem("jp_visitor_id");
-      if (!vid) {
-        vid = "JP" + Math.random().toString(36).substring(2, 8).toUpperCase();
-        localStorage.setItem("jp_visitor_id", vid);
-      }
-      return vid;
-    }
-
-    // =========================================================================
-    // CONFIG & STATE
-    // =========================================================================
-    // 토스페이먼츠 공식 문서용 테스트 클라이언트 키 (실제 결제 발생 없음)
+    // 결제위젯 클라이언트 키는 Code.gs의 TOSS_TEST_SECRET_KEY와 '같은 계정의 키 쌍'이어야 결제 승인(confirm)이 성공한다.
+    // 아래는 토스 문서 공용 키. 본인 개발자센터 시크릿 키를 서버에 넣었다면 여기도 같은 계정의 test_gck_... 키로 바꿀 것
     const TOSS_TEST_CLIENT_KEY = 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm';
+    const CLIENT_KEY_IS_DOCS = TOSS_TEST_CLIENT_KEY.indexOf('test_gck_docs_') === 0;
     const CHEVRON_SVG = `<svg class="w-4 h-4 text-[#B0B8C1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
 
-    const state = {
-      view: 'checkout', // checkout | processing | success | fail
-      storeName: '신촌 모닝브루',
-      billingMonth: '2026년 12월',
-      billingDay: 20,
-      selectedMethod: 'saved_card', // saved_card | new_card | tosspay | kakaopay
-      agreedTerms: true,
-      detailOpen: true,
-      savedCard: {
-        company: '현대카드',
-        masked: '4512-****-****-8821'
-      },
-      items: [
-        {
-          id: 1,
-          name: '김민수',
-          status: '12/10 지급 완료',
-          wage: 10320,
-          color: '#2DD4BF',
-          regularHours: 36,
-          extraHours: 4,
-          plannedHours: 16,
-          holidayPay: 99070,
-          amount: 676990
-        },
-        {
-          id: 2,
-          name: '이서연',
-          status: '12/15 지급 예정',
-          wage: 10800,
-          color: '#818CF8',
-          regularHours: 40,
-          extraHours: 0,
-          plannedHours: 20,
-          holidayPay: 64800,
-          amount: 712800
-        },
-        {
-          id: 3,
-          name: '박민지',
-          status: '12/25 지급 예정',
-          wage: 14500,
-          color: '#F472B6',
-          regularHours: 32,
-          extraHours: 4,
-          plannedHours: 16,
-          holidayPay: 116000,
-          amount: 870000
-        }
-      ],
-      lastOrder: null,
-      failInfo: null
-    };
+    // 사장님 앱에서 넘어오지 않고 직접 열었을 때: 같은 엔진으로 시드 기준 금액 계산
+    function defaultPayload() {
+      const cyc = billingCycle(20);
+      const items = [];
+      seedWorkers().forEach(w => {
+        const logs = seedLogsFor(w), sch = seedSchedulesFor(w);
+        ['2026-10', '2026-11', '2026-12'].forEach(p => {
+          const pd = payDateOf(w, p);
+          if (pd > cyc.prevBillDate && pd <= cyc.billDate) {
+            const r = computePeriod(w, logs, sch, p);
+            const total = r.regularPay + r.extraPay + r.holidayPay;
+            items.push({ id: w.id, key: `${w.id}|${p}`, name: w.name, color: w.color, period: p, periodLabel: `${shortPeriodLabel(p)} 근무분`, payDate: pd,
+              status: `${formatShortDateLabel(pd)} ${pd < TODAY_STR ? '지급 완료' : '지급 예정'}`, charge: pd < TODAY_STR,
+              regularMin: r.regularMin, regularPay: r.regularPay, extraMin: r.extraMin, extraPay: r.extraPay, holidayPay: r.holidayPay, amount: total });
+          }
+        });
+      });
+      return { storeName: '신촌 모닝브루', billingDay: 20, billDate: cyc.billDate, billingMonth: cyc.billingMonth, storeKey: STORE_ID, items };
+    }
+
+    const state = { view: 'checkout', payload: defaultPayload(), agreedTerms: true, detailOpen: true, lastOrder: null, failInfo: null };
+    // 실제 결제는 지급 완료(charge)된 건만. 지급 예정 건은 목록에만 보여 준다
+    function paidRecord() { try { return JSON.parse(localStorage.getItem(paidKey()) || 'null'); } catch (e) { return null; } }
+    function itemKey(it) { return it.key || `${it.id}|${it.period}`; }
+    // 이미 결제한 항목 키 (예전 기록에 키가 없으면 당시 결제 대상 전체로 본다)
+    function billedKeys() { const r = paidRecord(); if (!r) return new Set(); return new Set(Array.isArray(r.keys) ? r.keys : legacyBilledKeys(r, state.payload.items.map(it => ({ key: itemKey(it), amount: it.amount, payDate: it.payDate, chargeable: it.charge !== false || it.billed })))); }
+    function isBilled(it) { return !!it.billed || billedKeys().has(itemKey(it)); }
+    function chargeItems() { return state.payload.items.filter(it => it.charge !== false && !isBilled(it)); }
+    function getTotalAmount() { return chargeItems().reduce((s, it) => s + Number(it.amount || 0), 0); }
+    function paidKey() { return state.payload.paidKey || paidKeyFor(state.payload.billingMonth || '2026-12'); }
+    function nowFormatted() { const d = new Date(); return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
 
     let toastTimer = null;
-
-    function getTotalAmount() {
-      return state.items.reduce((sum, item) => sum + item.amount, 0);
-    }
-
-    function formatWon(num) {
-      return Number(num || 0).toLocaleString('ko-KR') + '원';
-    }
-
-    function nowFormatted() {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toastText').textContent = msg;
-      toast.classList.remove('opacity-0', 'translate-y-3');
-      toast.classList.add('opacity-100', 'translate-y-0');
+      toast.classList.remove('opacity-0', 'translate-y-3'); toast.classList.add('opacity-100', 'translate-y-0');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', 'translate-y-3');
-      }, 2400);
+      toastTimer = setTimeout(() => { toast.classList.remove('opacity-100', 'translate-y-0'); toast.classList.add('opacity-0', 'translate-y-3'); }, 2600);
     }
-
     function openSheet(html) {
-      const overlay = document.getElementById('sheetOverlay');
-      const panel = document.getElementById('sheetPanel');
-      const content = document.getElementById('sheetContent');
-      content.innerHTML = html;
-      content.scrollTop = 0;
-      overlay.classList.remove('hidden');
-      requestAnimationFrame(() => {
-        overlay.classList.remove('opacity-0');
-        overlay.classList.add('opacity-100');
-        panel.classList.remove('translate-y-full');
-        panel.classList.add('translate-y-0');
-      });
+      const overlay = document.getElementById('sheetOverlay'), panel = document.getElementById('sheetPanel'), content = document.getElementById('sheetContent');
+      content.innerHTML = html; content.scrollTop = 0; overlay.classList.remove('hidden');
+      requestAnimationFrame(() => { overlay.classList.remove('opacity-0'); overlay.classList.add('opacity-100'); panel.classList.remove('translate-y-full'); panel.classList.add('translate-y-0'); });
     }
-
     function closeSheet() {
-      const overlay = document.getElementById('sheetOverlay');
-      const panel = document.getElementById('sheetPanel');
-      overlay.classList.remove('opacity-100');
-      overlay.classList.add('opacity-0');
-      panel.classList.remove('translate-y-0');
-      panel.classList.add('translate-y-full');
-      setTimeout(() => {
-        overlay.classList.add('hidden');
-      }, 240);
+      const overlay = document.getElementById('sheetOverlay'), panel = document.getElementById('sheetPanel');
+      overlay.classList.remove('opacity-100'); overlay.classList.add('opacity-0'); panel.classList.remove('translate-y-0'); panel.classList.add('translate-y-full');
+      setTimeout(() => overlay.classList.add('hidden'), 240);
     }
-
+    function isSyncModeActive() {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('sync') === 'on') { try { sessionStorage.setItem('jp_sync_mode', 'on'); } catch (e) {} return true; }
+      try { return sessionStorage.getItem('jp_sync_mode') === 'on'; } catch (e) { return false; }
+    }
     function goBackToOwner() {
-      window.location.href = './owner.html';
+      const q = new URLSearchParams();
+      if (isSyncModeActive()) { q.set('sync', 'on'); if (state.payload.room) q.set('room', state.payload.room); }
+      const utm = currentUtm(); if (utm && utm !== 'direct') q.set('utm', utm);
+      window.location.href = './owner.html' + (q.toString() ? '?' + q.toString() : '');
     }
 
-    // =========================================================================
-    // CHECKOUT RENDERER
-    // =========================================================================
     function render() {
       if (state.view === 'checkout') renderCheckout();
       else if (state.view === 'processing') renderProcessing();
       else if (state.view === 'success') renderSuccess();
-      else if (state.view === 'fail') renderFail();
+      else renderFail();
     }
-
-    function selectMethod(method) {
-      state.selectedMethod = method;
-      renderCheckout();
-    }
-
     function toggleDetails() {
       state.detailOpen = !state.detailOpen;
-      renderCheckout();
-    }
-
-    function toggleTerms() {
-      state.agreedTerms = !state.agreedTerms;
-      renderCheckout();
+      const body = document.getElementById('payDetailBody'), chev = document.getElementById('payDetailChevron');
+      if (body) body.classList.toggle('hidden', !state.detailOpen);
+      if (chev) chev.classList.toggle('rotate-180', state.detailOpen);
     }
 
     function renderCheckout() {
       const root = document.getElementById('payContent');
       const total = getTotalAmount();
-
-      const methods = [
-        {
-          id: 'saved_card',
-          title: `${state.savedCard.company} (${state.savedCard.masked.slice(-4)})`,
-          sub: '등록된 대표자 결제 카드'
-        },
-        {
-          id: 'new_card',
-          title: '다른 신용 / 체크카드',
-          sub: '신한, 삼성, 국민, 현대 등 모든 카드'
-        },
-        {
-          id: 'tosspay',
-          title: '토스페이',
-          sub: '토스 앱 간편 결제'
-        },
-        {
-          id: 'kakaopay',
-          title: '카카오페이',
-          sub: '카카오톡 간편 결제'
-        }
-      ];
-
+      const pl = state.payload;
+      const rec = paidRecord();
+      const alreadyPaid = rec && total === 0 ? rec : null;
       root.innerHTML = `
         <div class="p-4 space-y-3.5 pb-28">
-          <!-- Hero Summary Card -->
           <section class="rounded-[22px] p-6 bg-[#004D40] text-white">
             <div class="flex items-center justify-between gap-2">
-              <span class="t-sub font-medium text-white/80">${state.billingMonth} 급여 정산 합계</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/15 t-caption font-bold text-[#FFD700]">알바생 ${state.items.length}명</span>
+              <span class="t-sub font-medium text-white/80">${formatShortDateLabel(pl.billDate)} 카드 결제 / 급여 정산</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 t-caption font-bold text-[#FFD700]">지급 완료 ${chargeItems().length}건</span>
             </div>
             <div class="t-hero font-extrabold tabular-nums mt-2">${formatWon(total)}</div>
-            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between t-sub">
-              <span class="text-white/75">매장명</span>
-              <span class="font-bold text-white">${state.storeName}</span>
-            </div>
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between t-sub"><span class="text-white/75">매장명</span><span class="font-bold text-white">${esc(pl.storeName)}</span></div>
           </section>
-
-          <!-- Worker Breakdown Receipt -->
+          ${alreadyPaid ? `<div class="p-3.5 rounded-2xl bg-[#E6F4F1] text-[#004D40] t-sub font-bold text-center">이번 결제일 정산은 이미 결제했어요 (${esc(alreadyPaid.approvedAt || '')})</div>`
+            : rec ? `<div class="p-3.5 rounded-2xl bg-[#FFF8E1] text-[#92400E] t-sub font-bold text-center">앞서 ${formatWon(Number(rec.amount) || 0)}을 결제했고, 그 뒤 지급된 급여만 추가로 결제해요</div>` : ''}
           <section class="bg-white rounded-[22px] p-5">
             <button type="button" onclick="toggleDetails()" class="w-full flex items-center justify-between text-left">
-              <div>
-                <h2 class="t-h2 font-bold text-[#191F28]">정산 상세 내역</h2>
-                <div class="t-caption text-[#8B95A1] mt-0.5">주휴수당 포함 확정 급여 기준</div>
-              </div>
-              <svg class="w-5 h-5 text-[#8B95A1] transition-transform ${state.detailOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-              </svg>
+              <div><h2 class="t-h2 font-bold text-[#191F28]">정산 상세 내역</h2><div class="t-caption text-[#8B95A1] mt-0.5">${formatShortDateLabel(addDays(billingCycle(pl.billingDay || 20).prevBillDate, 1))} ~ ${formatShortDateLabel(pl.billDate)} 지급분 (주휴수당 포함, 세전)</div></div>
+              <svg id="payDetailChevron" class="w-5 h-5 text-[#8B95A1] transition-transform ${state.detailOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
             </button>
-
-            ${state.detailOpen ? `
-              <div class="mt-4 pt-4 receipt-dashed space-y-1.5 t-body">
-                ${state.items.map(it => `
-                  <button type="button" onclick="openWorkerReceiptSheet(${it.id})" class="tap-scale w-full py-2 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-[#F8F9FA] px-1 -mx-1">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color};"></span>
-                      <div class="min-w-0">
-                        <div class="font-semibold text-[#191F28] flex items-center gap-1">
-                          <span>${it.name}</span>
-                          ${CHEVRON_SVG}
-                        </div>
-                        <div class="t-caption text-[#8B95A1]">${it.status}</div>
-                      </div>
-                    </div>
-                    <span class="font-bold text-[#191F28] tabular-nums shrink-0">${formatWon(it.amount)}</span>
-                  </button>
-                `).join('')}
-
-                <div class="pt-3 receipt-dashed flex items-center justify-between t-sub">
-                  <span class="text-[#6B7684]">제때페이 이용 수수료</span>
-                  <span class="font-bold text-[#004D40]">0원 (베타 무료)</span>
-                </div>
-                <div class="flex items-center justify-between pt-1">
-                  <span class="t-body font-bold text-[#191F28]">최종 결제 금액</span>
-                  <span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span>
-                </div>
-              </div>
-            ` : ''}
+            <div id="payDetailBody" class="mt-4 pt-4 receipt-dashed space-y-1.5 t-body ${state.detailOpen ? '' : 'hidden'}">
+              ${pl.items.map((it, i) => `
+                <button type="button" onclick="openWorkerReceiptSheet(${i})" class="tap-scale w-full py-2 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-[#F8F9FA] px-1 -mx-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color};"></span>
+                    <div class="min-w-0"><div class="font-semibold text-[#191F28] flex items-center gap-1"><span>${esc(it.name)}</span><span class="t-caption text-[#8B95A1]">${esc(it.periodLabel || '')}</span>${CHEVRON_SVG}</div><div class="t-caption text-[#8B95A1]">${esc(it.status)}</div></div>
+                  </div>
+                  <span class="font-bold tabular-nums shrink-0 ${it.charge === false || isBilled(it) ? 'text-[#B0B8C1] line-through' : 'text-[#191F28]'}">${formatWon(it.amount)}</span>
+                </button>`).join('')}
+              ${pl.items.some(it => it.charge === false || isBilled(it)) ? `<div class="t-caption text-[#8B95A1] pt-1">회색 금액은 아직 지급 전이거나 이미 결제한 항목이라 이번 결제에서 빠져요.</div>` : ''}
+              <div class="pt-3 receipt-dashed flex items-center justify-between t-sub"><span class="text-[#6B7684]">제때페이 이용 수수료</span><span class="font-bold text-[#004D40]">0원 (베타 무료)</span></div>
+              <div class="flex items-center justify-between pt-1"><span class="t-body font-bold text-[#191F28]">최종 결제 금액</span><span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span></div>
+            </div>
           </section>
-
-          <!-- Toss Payments Widget Container -->
           <section class="bg-white rounded-[22px] p-2 overflow-hidden">
             <div id="toss-payment-method"></div>
             <div id="toss-agreement"></div>
-            <div id="tossFallbackBox" class="hidden p-3 space-y-2.5">
-              <div class="t-h2 font-bold text-[#191F28] mb-2">결제 수단 선택</div>
-              ${methods.map(m => {
-                const active = state.selectedMethod === m.id;
-                return `
-                  <button type="button" onclick="selectMethod('${m.id}')" class="tap-scale w-full p-4 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-colors ${active ? 'border-[#004D40] bg-[#E6F4F1]/45' : 'border-[#E5E8EB] bg-white'}">
-                    <div>
-                      <div class="t-body font-bold text-[#191F28]">${m.title}</div>
-                      <div class="t-caption text-[#6B7684] mt-0.5">${m.sub}</div>
-                    </div>
-                    <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-[#004D40]' : 'border-[#D1D6DB]'}">
-                      ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-[#004D40]"></span>' : ''}
-                    </span>
-                  </button>
-                `;
-              }).join('')}
+            <div id="tossFallbackBox" class="hidden p-4">
+              <div class="t-h2 font-bold text-[#191F28] mb-1">결제위젯을 불러오지 못했어요</div>
+              <p class="t-sub text-[#6B7684] mb-3">네트워크나 브라우저 설정으로 토스 결제창을 열 수 없어요. 새로고침하거나 Safari/Chrome 기본 브라우저에서 다시 열어 주세요.</p>
+              <button type="button" onclick="mountTossWidget()" class="tap-scale w-full py-3 rounded-xl bg-[#F2F4F6] t-sub font-bold text-[#191F28] mb-2">결제위젯 다시 불러오기</button>
+              <button type="button" onclick="openMockConfirmSheet()" class="tap-scale w-full py-3 rounded-xl bg-[#FFF8E1] t-sub font-bold text-[#92400E]">시연용 모의 결제로 진행 (토스 미연동, MOCK_PAID로 기록)</button>
             </div>
           </section>
         </div>
-
-        <!-- Sticky Bottom CTA -->
         <div class="sticky bottom-0 left-0 right-0 bg-white border-t border-[#E5E8EB] p-4 z-20">
-          <button type="button" onclick="requestRealTossPayment()" class="btn-primary-cta w-full bg-[#004D40] text-white">
-            ${formatWon(total)} 결제하기
-          </button>
-        </div>
-      `;
-      mountTossWidget();
+          ${total > 0 && !alreadyPaid ? `<button id="payBtn" type="button" onclick="requestRealTossPayment()" class="btn-primary-cta w-full bg-[#004D40] text-white">${formatWon(total)} 결제하기</button>`
+            : `<button type="button" disabled class="btn-primary-cta w-full bg-[#E5E8EB] text-[#8B95A1]">${alreadyPaid ? '이번 결제일 정산을 이미 결제했어요' : '아직 지급된 급여가 없어 결제할 금액이 없어요'}</button>`}
+        </div>`;
+      if (total > 0 && !alreadyPaid) mountTossWidget();
     }
 
-    let tossWidgetsInstance = null;
-    let tossWidgetReady = false;
-
+    let tossWidgetsInstance = null, tossWidgetReady = false;
     async function mountTossWidget() {
       tossWidgetReady = false;
+      const fb = document.getElementById('tossFallbackBox');
       try {
         if (typeof TossPayments === 'undefined') throw new Error('SDK 미로드');
         const tossPayments = TossPayments(TOSS_TEST_CLIENT_KEY);
-        const customerKey = 'JP_OWNER_' + getVisitorId();
-        tossWidgetsInstance = tossPayments.widgets({ customerKey });
+        tossWidgetsInstance = tossPayments.widgets({ customerKey: 'JP_OWNER_' + getVisitorId() });
         await tossWidgetsInstance.setAmount({ currency: 'KRW', value: getTotalAmount() });
         await Promise.all([
           tossWidgetsInstance.renderPaymentMethods({ selector: '#toss-payment-method', variantKey: 'DEFAULT' }),
           tossWidgetsInstance.renderAgreement({ selector: '#toss-agreement', variantKey: 'AGREEMENT' })
         ]);
         tossWidgetReady = true;
+        if (fb) fb.classList.add('hidden');
       } catch (err) {
-        console.warn('토스 위젯 로드 폴백:', err);
-        const fb = document.getElementById('tossFallbackBox');
+        console.warn('토스 위젯 로드 실패:', err);
         if (fb) fb.classList.remove('hidden');
       }
     }
 
     async function requestRealTossPayment() {
+      if (!tossWidgetReady || !tossWidgetsInstance) { showToast('결제위젯을 불러오지 못했어요. 아래 안내를 확인해 주세요'); return; }
       const total = getTotalAmount();
-      const orderId = 'JP_202612_' + String(Date.now()).slice(-6);
-      if (tossWidgetReady && tossWidgetsInstance) {
-        try {
-          const baseUrl = window.location.origin + window.location.pathname;
-          await tossWidgetsInstance.requestPayment({
-            orderId: orderId,
-            orderName: `제때페이 ${state.billingMonth} 급여 정산 (${state.items.length}명)`,
-            successUrl: `${baseUrl}?status=success`,
-            failUrl: `${baseUrl}?status=fail`,
-            customerName: '김사장',
-            customerEmail: 'owner@jettaepay.kr'
-          });
-          return;
-        } catch (err) {
-          if (err && err.code === 'USER_CANCEL') {
-            showToast('결제가 취소되었어요');
-            return;
-          }
-          console.warn('토스 결제창 호출 오류(폴백 전환):', err);
-        }
+      const orderId = 'JP_' + String(state.payload.billingMonth || '').replace('-', '') + '_' + Date.now();
+      try { localStorage.setItem('jp_pending_order', JSON.stringify({ orderId, amount: total, billingMonth: state.payload.billingMonth, keys: chargeItems().map(itemKey) })); } catch (e) {}
+      const base = window.location.origin + window.location.pathname;
+      const sync = (isSyncModeActive() ? '&sync=on' : '') + (state.payload.room ? `&room=${state.payload.room}` : '');
+      try {
+        await tossWidgetsInstance.requestPayment({
+          orderId, orderName: `제때페이 ${formatShortDateLabel(state.payload.billDate)} 급여 정산 (${chargeItems().length}건)`,
+          successUrl: `${base}?status=success${sync}`, failUrl: `${base}?status=fail${sync}`,
+          customerName: '사장님', customerEmail: 'owner@example.com'
+        });
+      } catch (err) {
+        if (err && err.code === 'USER_CANCEL') { showToast('결제가 취소되었어요'); return; }
+        showToast('결제창을 열지 못했어요: ' + (err && err.message ? err.message : '알 수 없는 오류'));
       }
-      openTossConfirmSheet();
     }
 
-    // =========================================================================
-    // WORKER RECEIPT DETAIL SHEET
-    // =========================================================================
-    function openWorkerReceiptSheet(workerId) {
-      const it = state.items.find(item => item.id === workerId);
+    function openWorkerReceiptSheet(i) {
+      const it = state.payload.items[i];
       if (!it) return;
-      const regularPay = it.regularHours * it.wage;
-      const extraPay = it.extraHours * it.wage;
-      const plannedPay = it.plannedHours * it.wage;
-
       openSheet(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="t-h1 font-bold text-[#191F28]">급여 명세서</h3>
-          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
-        </div>
-
+        <div class="flex items-center justify-between mb-4"><h3 class="t-h1 font-bold text-[#191F28]">급여 명세서</h3><button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button></div>
         <div class="bg-[#F8F9FA] rounded-[20px] p-5 mb-6">
-          <div class="flex items-center justify-between pb-4">
-            <div>
-              <div class="t-sub text-[#6B7684]">${state.billingMonth}</div>
-              <div class="t-h2 font-bold text-[#191F28] mt-0.5">${it.name}</div>
-            </div>
-            <span class="t-caption font-bold text-[#004D40]">${it.status}</span>
-          </div>
-
+          <div class="flex items-center justify-between pb-4"><div><div class="t-sub text-[#6B7684]">${esc(it.periodLabel || '')}</div><div class="t-h2 font-bold text-[#191F28] mt-0.5">${esc(it.name)}</div></div><span class="t-caption font-bold text-[#004D40]">${esc(it.status)}</span></div>
           <div class="receipt-dashed pt-4 space-y-2.5 t-body">
-            <div class="flex justify-between">
-              <span class="text-[#6B7684]">정기 근무 (${it.regularHours}시간)</span>
-              <span class="font-semibold text-[#191F28] tabular-nums">${formatWon(regularPay)}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-[#6B7684]">추가 근무 (${it.extraHours}시간)</span>
-              <span class="font-semibold text-[#191F28] tabular-nums">${formatWon(extraPay)}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-[#6B7684]">예정 근무 (${it.plannedHours}시간)</span>
-              <span class="font-semibold text-[#191F28] tabular-nums">${formatWon(plannedPay)}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-[#6B7684]">주휴수당</span>
-              <span class="font-semibold text-[#004D40] tabular-nums">${formatWon(it.holidayPay)}</span>
-            </div>
-            <div class="receipt-dashed pt-4 flex justify-between items-center">
-              <span class="t-h2 font-bold text-[#191F28]">합계 금액</span>
-              <span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(it.amount)}</span>
-            </div>
+            <div class="flex justify-between"><span class="text-[#6B7684]">정기 근무 (${formatMinutes(it.regularMin)})</span><span class="font-semibold tabular-nums">${formatWon(it.regularPay)}</span></div>
+            <div class="flex justify-between"><span class="text-[#6B7684]">추가 근무 (${formatMinutes(it.extraMin)})</span><span class="font-semibold tabular-nums">${formatWon(it.extraPay)}</span></div>
+            <div class="flex justify-between"><span class="text-[#6B7684]">주휴수당</span><span class="font-semibold text-[#004D40] tabular-nums">${formatWon(it.holidayPay)}</span></div>
+            <div class="receipt-dashed pt-4 flex justify-between items-center"><span class="t-h2 font-bold text-[#191F28]">지급 금액 (세전)</span><span class="t-h1 font-extrabold text-[#191F28] tabular-nums">${formatWon(it.amount)}</span></div>
           </div>
         </div>
-
-        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">확인</button>
-      `);
+        <button type="button" onclick="closeSheet()" class="btn-primary-cta w-full bg-[#004D40] text-white">확인</button>`);
     }
 
-    // =========================================================================
-    // PAYMENT CONFIRMATION SHEET
-    // =========================================================================
-    function openTossConfirmSheet() {
-      if (!state.agreedTerms) {
-        showToast('필수 결제 진행 약관에 동의해 주세요');
-        return;
-      }
+    function openMockConfirmSheet() {
       const total = getTotalAmount();
-      const methodLabels = {
-        saved_card: `${state.savedCard.company} (${state.savedCard.masked})`,
-        new_card: '신한카드 (5327-****-****-3104)',
-        tosspay: '토스페이 간편결제',
-        kakaopay: '카카오페이 간편결제'
-      };
-      const label = methodLabels[state.selectedMethod];
-
       openSheet(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="t-h1 font-extrabold text-[#191F28]">결제 내용 확인</h3>
-          <button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-[#F8F9FA] divide-y divide-[#E5E8EB] t-sub mb-6">
-          <div class="py-2.5 flex justify-between">
-            <span class="text-[#6B7684]">결제 항목</span>
-            <span class="font-bold text-[#191F28]">${state.billingMonth} 급여 정산 (${state.items.length}명)</span>
-          </div>
-          <div class="py-2.5 flex justify-between">
-            <span class="text-[#6B7684]">결제 수단</span>
-            <span class="font-bold text-[#191F28]">${label}</span>
-          </div>
-          <div class="py-3 flex justify-between items-center">
-            <span class="t-body font-bold text-[#191F28]">총 결제 금액</span>
-            <span class="t-h1 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span>
-          </div>
-        </div>
-
-        <div class="flex gap-2.5">
-          <button type="button" onclick="closeSheet()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">취소</button>
-          <button type="button" onclick="executePaymentApproval('${label}')" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">결제 승인하기</button>
-        </div>
-      `);
+        <div class="flex items-center justify-between mb-4"><h3 class="t-h1 font-extrabold text-[#191F28]">모의 결제 확인</h3><button type="button" onclick="closeSheet()" class="t-sub font-semibold text-[#6B7684] px-2 py-1">닫기</button></div>
+        <div class="p-4 rounded-2xl bg-[#FFF8E1] text-[#92400E] t-sub font-semibold mb-4">토스 결제창 없이 진행하는 시연용 모의 결제예요. 실제 승인 기록이 아니라 MOCK_PAID로 저장돼요.</div>
+        <div class="p-4 rounded-2xl bg-[#F8F9FA] t-sub mb-6 flex justify-between items-center"><span class="t-body font-bold text-[#191F28]">결제 금액</span><span class="t-h1 font-extrabold text-[#004D40] tabular-nums">${formatWon(total)}</span></div>
+        <div class="flex gap-2.5"><button type="button" onclick="closeSheet()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">취소</button><button type="button" onclick="executeMockPayment()" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">모의 결제 진행</button></div>`);
     }
-
-    function executePaymentApproval(methodLabel) {
+    async function executeMockPayment() {
       closeSheet();
-      state.view = 'processing';
-      render();
-
-      const total = getTotalAmount();
-      const orderId = 'JP_202612_' + String(Date.now()).slice(-6);
-      const paymentKey = 'jp_pay_' + Math.random().toString(36).slice(2, 10).toUpperCase();
-
-      apiCall({
-        action: 'confirm_payment',
-        store_id: 'S_001',
-        store_name: state.storeName,
-        pay_month: '2026-12',
-        amount: total,
-        order_id: orderId,
-        payment_key: 'TEST_KEY_' + Date.now()
-      }).then(() => {
-        state.lastOrder = {
-          orderId,
-          paymentKey,
-          amount: total,
-          method: methodLabel,
-          approvedAt: nowFormatted()
-        };
-        state.view = 'success';
-        render();
-        showToast('결제가 완료되어 정산 내역에 기록되었어요');
-      });
+      const orderId = 'JP_MOCK_' + Date.now();
+      await finishPayment({ orderId, paymentKey: 'MOCK_' + Date.now(), amount: getTotalAmount(), mock: true });
     }
 
-    // =========================================================================
-    // PROCESSING / SUCCESS / FAIL VIEWS
-    // =========================================================================
+    function processedOrders() { try { return JSON.parse(localStorage.getItem('jp_processed_orders') || '{}'); } catch (e) { return {}; } }
+    async function finishPayment({ orderId, paymentKey, amount, mock }) {
+      state.view = 'processing'; render();
+      const done = processedOrders();
+      if (done[orderId]) { state.lastOrder = done[orderId]; state.view = 'success'; render(); return; }
+      let pendingKeys0 = null; try { const po = JSON.parse(localStorage.getItem('jp_pending_order') || 'null'); if (po && po.orderId === orderId && Array.isArray(po.keys)) pendingKeys0 = po.keys; } catch (e) {}
+      const payKeys = (pendingKeys0 || chargeItems().map(itemKey)).join(',');
+      const res = await apiCall({ action: 'confirm_payment', store_id: state.payload.storeKey || STORE_ID, store_name: state.payload.storeName, pay_month: state.payload.billingMonth,
+        amount, order_id: orderId, payment_key: paymentKey, mock: mock ? '1' : '', pay_keys: payKeys }, { timeoutMs: 20000 });
+      if (!res || !res.success || !(res.status === 'PAID' || res.status === 'MOCK_PAID')) {
+        state.failInfo = { code: (res && (res.code || res.error)) || 'CONFIRM_FAILED', message: res && res.error === 'TOSS_SECRET_NOT_SET'
+          ? '서버에 토스 시크릿 키가 설정되지 않아 결제를 승인하지 못했어요.' : `결제 승인에 실패했어요. ${res && res.error ? esc(res.error) : '잠시 후 다시 시도해 주세요.'}` };
+        state.view = 'fail'; render(); return;
+      }
+      const order = { orderId, amount, method: mock ? '시연용 모의 결제' : (res.method ? `토스페이먼츠 ${esc(res.method)}` : '토스페이먼츠 결제'),
+        approvedAt: nowFormatted(), status: res.status };
+      let pendingKeys = null; try { const po = JSON.parse(localStorage.getItem('jp_pending_order') || 'null'); if (po && po.orderId === orderId && Array.isArray(po.keys)) pendingKeys = po.keys; } catch (e) {}
+      const keysNow = pendingKeys || chargeItems().map(itemKey);
+      done[orderId] = order;
+      // 결제일 주기마다 여러 번 결제할 수 있다 (지급이 결제 뒤에 생긴 경우). 금액과 항목을 누적 기록
+      const prev = paidRecord();
+      const merged = { orderId, approvedAt: order.approvedAt, status: order.status, method: order.method,
+        amount: (prev ? Number(prev.amount) || 0 : 0) + Number(amount || 0),
+        keys: [...new Set([...(prev && Array.isArray(prev.keys) ? prev.keys : []), ...keysNow])],
+        orders: [...(prev && Array.isArray(prev.orders) ? prev.orders : (prev ? [prev] : [])), { orderId, amount, approvedAt: order.approvedAt }] };
+      try {
+        localStorage.setItem('jp_processed_orders', JSON.stringify(done));
+        localStorage.setItem(paidKey(), JSON.stringify(merged));
+        localStorage.removeItem('jp_pending_order');
+      } catch (e) {}
+      state.lastOrder = order; state.view = 'success'; render();
+      showToast(mock ? '모의 결제를 기록했어요 (MOCK_PAID)' : '결제가 승인되어 정산 내역에 기록되었어요');
+    }
+
     function renderProcessing() {
-      const root = document.getElementById('payContent');
-      root.innerHTML = `
+      document.getElementById('payContent').innerHTML = `
         <div class="h-full min-h-[620px] flex flex-col items-center justify-center px-6 text-center bg-white">
           <div class="w-14 h-14 rounded-full border-4 border-[#E5E8EB] border-t-[#004D40] spinner mb-6"></div>
-          <h2 class="t-h1 font-extrabold text-[#191F28]">결제 승인을 처리하고 있어요</h2>
-          <p class="t-sub text-[#6B7684] mt-2">잠시만 기다려 주세요.</p>
-        </div>
-      `;
+          <h2 class="t-h1 font-extrabold text-[#191F28]">결제 승인을 확인하고 있어요</h2><p class="t-sub text-[#6B7684] mt-2">잠시만 기다려 주세요.</p>
+        </div>`;
     }
-
     function renderSuccess() {
-      const root = document.getElementById('payContent');
       const o = state.lastOrder;
-
-      root.innerHTML = `
+      document.getElementById('payContent').innerHTML = `
         <div class="p-4 space-y-4 pb-10">
           <section class="bg-white rounded-[22px] p-6 text-center">
-            <div class="pop-in w-16 h-16 rounded-full bg-[#004D40] text-white flex items-center justify-center mx-auto mb-5">
-              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-              </svg>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-[#E6F4F1] text-[#004D40] t-caption font-bold">결제 완료</span>
-            <h2 class="t-h1 font-extrabold text-[#191F28] mt-3">${state.billingMonth} 급여 결제를<br>완료했어요</h2>
+            <div class="pop-in w-16 h-16 rounded-full bg-[#004D40] text-white flex items-center justify-center mx-auto mb-5"><svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div>
+            <span class="px-2.5 py-1 rounded-full ${o.status === 'MOCK_PAID' ? 'bg-[#FFF8E1] text-[#92400E]' : 'bg-[#E6F4F1] text-[#004D40]'} t-caption font-bold">${o.status === 'MOCK_PAID' ? '모의 결제 완료' : '결제 승인 완료'}</span>
+            <h2 class="t-h1 font-extrabold text-[#191F28] mt-3">급여 정산 결제를<br>완료했어요</h2>
             <div class="t-hero font-extrabold text-[#004D40] tabular-nums mt-2">${formatWon(o.amount)}</div>
           </section>
-
-          <!-- Receipt Details -->
           <section class="bg-white rounded-[22px] p-5">
             <h3 class="t-h2 font-bold text-[#191F28] mb-3.5">결제 영수증</h3>
             <div class="bg-[#F8F9FA] rounded-[18px] p-4 space-y-2.5 t-sub">
-              <div class="flex justify-between gap-3">
-                <span class="text-[#6B7684] shrink-0">매장명</span>
-                <span class="font-bold text-[#191F28]">${state.storeName}</span>
-              </div>
-              <div class="flex justify-between gap-3">
-                <span class="text-[#6B7684] shrink-0">주문번호</span>
-                <span class="font-semibold text-[#191F28] tabular-nums">${o.orderId}</span>
-              </div>
-              <div class="flex justify-between gap-3">
-                <span class="text-[#6B7684] shrink-0">결제 수단</span>
-                <span class="font-semibold text-[#191F28] text-right">${o.method}</span>
-              </div>
-              <div class="flex justify-between gap-3">
-                <span class="text-[#6B7684] shrink-0">승인 일시</span>
-                <span class="font-semibold text-[#191F28] tabular-nums">${o.approvedAt}</span>
-              </div>
-              <div class="pt-3 receipt-dashed flex justify-between items-center">
-                <span class="t-body font-bold text-[#191F28]">승인 금액</span>
-                <span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(o.amount)}</span>
-              </div>
+              <div class="flex justify-between gap-3"><span class="text-[#6B7684] shrink-0">매장명</span><span class="font-bold text-[#191F28]">${esc(state.payload.storeName)}</span></div>
+              <div class="flex justify-between gap-3"><span class="text-[#6B7684] shrink-0">주문번호</span><span class="font-semibold text-[#191F28] tabular-nums break-all text-right">${esc(o.orderId)}</span></div>
+              <div class="flex justify-between gap-3"><span class="text-[#6B7684] shrink-0">결제 수단</span><span class="font-semibold text-[#191F28] text-right">${o.method}</span></div>
+              <div class="flex justify-between gap-3"><span class="text-[#6B7684] shrink-0">승인 일시</span><span class="font-semibold text-[#191F28] tabular-nums">${esc(o.approvedAt)}</span></div>
+              <div class="pt-3 receipt-dashed flex justify-between items-center"><span class="t-body font-bold text-[#191F28]">승인 금액</span><span class="t-h2 font-extrabold text-[#004D40] tabular-nums">${formatWon(o.amount)}</span></div>
             </div>
           </section>
-
-          <div class="pt-1">
-            <button type="button" onclick="goBackToOwner()" class="btn-primary-cta w-full bg-[#004D40] text-white">사장님 홈으로 돌아가기</button>
-          </div>
-        </div>
-      `;
+          <button type="button" onclick="goBackToOwner()" class="btn-primary-cta w-full bg-[#004D40] text-white">사장님 홈으로 돌아가기</button>
+        </div>`;
     }
-
     function renderFail() {
-      const root = document.getElementById('payContent');
-      const info = state.failInfo || {
-        code: 'PAY_PROCESS_CANCELED',
-        message: '결제 처리가 취소되었거나 한도 초과로 승인되지 않았어요.'
-      };
-
-      root.innerHTML = `
+      const info = state.failInfo || { message: '결제를 완료하지 못했어요.' };
+      document.getElementById('payContent').innerHTML = `
         <div class="p-4 space-y-4 pb-10">
           <section class="bg-white rounded-[22px] p-6 text-center">
-            <div class="pop-in w-16 h-16 rounded-full bg-[#FFE4E6] text-[#F04452] flex items-center justify-center mx-auto mb-5">
-              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </div>
+            <div class="pop-in w-16 h-16 rounded-full bg-[#FFE4E6] text-[#F04452] flex items-center justify-center mx-auto mb-5"><svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></div>
             <span class="px-2.5 py-1 rounded-full bg-[#FFE4E6] text-[#F04452] t-caption font-bold">결제 실패</span>
             <h2 class="t-h1 font-extrabold text-[#191F28] mt-3">결제를 완료하지<br>못했어요</h2>
             <p class="t-sub text-[#6B7684] mt-2">${info.message}</p>
+            ${info.code ? `<p class="t-caption text-[#8B95A1] mt-1">코드 ${esc(info.code)}</p>` : ''}
           </section>
-
           <div class="flex gap-2.5 pt-1">
             <button type="button" onclick="goBackToOwner()" class="btn-primary-cta flex-1 bg-[#F2F4F6] text-[#333D4B]">돌아가기</button>
             <button type="button" onclick="state.view='checkout'; render();" class="btn-primary-cta flex-[2] bg-[#004D40] text-white">다시 시도하기</button>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
-    // =========================================================================
-    // INIT (URL Redirect Parameter Handling + Default Render)
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', async () => {
+    function hydrateOwnerPayrollPayload() {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const status = params.get('status');
-        if (status === 'success') {
-          const orderId = params.get('orderId') || ('JP_202612_' + String(Date.now()).slice(-6));
-          const paymentKey = params.get('paymentKey') || ('TEST_KEY_' + Date.now());
-          const amount = Number(params.get('amount')) || getTotalAmount();
+        const raw = localStorage.getItem('jp_owner_pay_payload');
+        if (!raw) return;
+        const pl = JSON.parse(raw);
+        if (pl && Array.isArray(pl.items)) state.payload = Object.assign(state.payload, pl);
+      } catch (e) {}
+    }
 
-          state.view = 'processing';
-          render();
+    // 서버 결제 승인 키와 이 페이지의 클라이언트 키가 짝이 맞는지 미리 알려 준다 (발표 중 '결제 승인 실패' 방지)
+    async function checkTossKeyPair() {
+      const res = await apiCall({ action: 'ping' }, { timeoutMs: 10000 });
+      if (!res || !res.success) return;
+      if (res.toss_key_set === false) setSystemBanner('jpTossBanner', '서버에 토스 시크릿 키가 없어 결제 승인이 실패해요. 시연용 모의 결제를 쓰거나 Code.gs에 키를 넣어 주세요', 'red');
+      else if (typeof res.toss_key_docs === 'boolean' && res.toss_key_docs !== CLIENT_KEY_IS_DOCS)
+        setSystemBanner('jpTossBanner', '결제위젯 키와 서버 승인 키가 서로 다른 계정 키예요. 이대로면 결제 승인이 실패해요 (pay.html TOSS_TEST_CLIENT_KEY 확인)', 'red');
+    }
+    // 다른 브라우저/기기에서 이미 결제한 기록(tab_pay)을 반영해 같은 급여를 다시 결제하지 않게
+    async function syncPaidFromSheet() {
+      if (!SYNC_MODE || !getRoom()) return;
+      const rows = await readRoom('tab_pay');
+      if (!rows) return;
+      const ep = getDemoEpoch() || 0;
+      if (syncPayRecordFromSheet(rows.filter(r => rowTs(r.pay_id) >= ep), state.payload.billingMonth || '2026-12') && state.view === 'checkout') {
+        render(); showToast('다른 기기에서 결제한 기록을 반영했어요');
+      }
+    }
 
-          await apiCall({
-            action: 'confirm_payment',
-            store_id: 'S_001',
-            store_name: state.storeName,
-            pay_month: '2026-12',
-            amount: amount,
-            order_id: orderId,
-            payment_key: paymentKey
-          });
-
-          state.lastOrder = {
-            orderId: orderId,
-            paymentKey: paymentKey,
-            amount: amount,
-            method: '토스페이먼츠 카드결제',
-            approvedAt: nowFormatted()
-          };
-          state.view = 'success';
-          render();
-          showToast('토스페이먼츠 결제가 승인되어 시트에 기록되었어요');
-          return;
-        } else if (status === 'fail') {
-          state.failInfo = {
-            code: params.get('code') || 'PAY_FAILED',
-            message: params.get('message') || '결제 승인에 실패했어요.'
-          };
-          state.view = 'fail';
+    window.addEventListener('DOMContentLoaded', async () => {
+      isSyncModeActive();
+      hydrateOwnerPayrollPayload();
+      checkTossKeyPair();
+      syncPaidFromSheet();
+      const params = new URLSearchParams(window.location.search);
+      const status = params.get('status');
+      if (status) {
+        // 결과 파라미터를 주소창에서 지워 새로고침/공유 시 다시 처리되지 않게 한다
+        const keep = new URLSearchParams(); if (params.get('sync') === 'on') keep.set('sync', 'on'); if (params.get('room')) keep.set('room', params.get('room'));
+        try { history.replaceState(null, '', window.location.pathname + (keep.toString() ? '?' + keep.toString() : '')); } catch (e) {}
+      }
+      if (status === 'success') {
+        const orderId = params.get('orderId'), paymentKey = params.get('paymentKey'), amount = Number(params.get('amount'));
+        let pending = null; try { pending = JSON.parse(localStorage.getItem('jp_pending_order') || 'null'); } catch (e) {}
+        const done = processedOrders();
+        if (orderId && done[orderId]) { state.lastOrder = done[orderId]; state.view = 'success'; render(); return; }
+        if (!orderId || !paymentKey || !pending || pending.orderId !== orderId || Number(pending.amount) !== amount) {
+          state.failInfo = { code: 'ORDER_MISMATCH', message: '요청한 주문과 결제 결과가 일치하지 않아 승인하지 않았어요.' };
+          state.view = 'fail'; render(); return;
         }
-      } catch (e) {
-        // Fallback to default checkout view
+        await finishPayment({ orderId, paymentKey, amount, mock: false });
+        return;
+      }
+      if (status === 'fail') {
+        state.failInfo = { code: params.get('code') || 'PAY_FAILED', message: esc(params.get('message') || '결제에 실패했어요.') };
+        state.view = 'fail';
       }
       render();
     });
 
-    // =========================================================================
-    // PHASE 2 ANALYTICS TRACKER (Dwell Time + Click Events -> tab_event)
-    // =========================================================================
-    (function initPhase2Tracker() {
-      const PAGE_NAME = 'pay';
-      const urlUtm = new URLSearchParams(window.location.search).get('utm');
-      if (urlUtm) {
-        sessionStorage.setItem('jp_utm', urlUtm);
-      }
-      const activeUtm = urlUtm || sessionStorage.getItem('jp_utm') || 'direct';
-      const deviceType = /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
-
-      function logEvent(eventName) {
-        if (typeof apiCall !== 'function' || typeof getVisitorId !== 'function') return;
-        apiCall({
-          action: 'insert',
-          table: 'tab_event',
-          data: {
-            id: getVisitorId(),
-            event: PAGE_NAME + ':' + eventName,
-            utm: activeUtm,
-            device: deviceType
-          }
-        });
-      }
-
-      // 1. Page view (skip index.html since it already logs mvp_index_view)
-      if (PAGE_NAME !== 'index') {
-        logEvent('page_view');
-      }
-
-      // 2. Dwell time tracking (10s, 30s, 60s)
-      setTimeout(() => logEvent('stay_10s'), 10000);
-      setTimeout(() => logEvent('stay_30s'), 30000);
-      setTimeout(() => logEvent('stay_60s'), 60000);
-
-      // 3. Button / Tab click tracking
-      document.addEventListener('click', (e) => {
-        const btn = e.target.closest('button, a');
-        if (!btn) return;
-        const label = (btn.innerText || btn.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 24);
-        if (!label) return;
-        logEvent('click_' + label);
-      }, true);
-    })();
+    initPhase2Tracker('pay', { maskNames: () => ['김민수', '이서연', '박민지'].concat(((state.payload && state.payload.items) || []).map(it => it.name)) });
 
   </script>
 </body>
