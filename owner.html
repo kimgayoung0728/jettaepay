@@ -203,7 +203,7 @@
     </div>
   </div>
 
-  <script src="./core.js?v=19"></script>
+  <script src="./core.js?v=20"></script>
   <script>
 
     // =========================================================================
@@ -211,7 +211,7 @@
     // 금액은 모두 core.js 급여 엔진이 근무 기록과 일정에서 계산한다 (직접 더하고 빼지 않음)
     // =========================================================================
     const LIVE_SYNC_ON = SYNC_MODE;
-    function snapKey() { return 'jp_owner_snapshot_v9_' + (SYNC_MODE ? (getRoom() || 'none') : 'local'); }
+    function snapKey() { return 'jp_owner_snapshot_v20_' + (SYNC_MODE ? (getRoom() || 'none') : 'local'); }
     const CUR_PERIOD = periodOf(TODAY_STR); // 2026-12
 
     const CHEVRON_SVG = `<svg class="w-4 h-4 text-[#B0B8C1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
