@@ -8,13 +8,13 @@
 
 const API_URL = "https://script.google.com/macros/s/AKfycbw-49EygA9PcbPlqzBiXHoJ3quJXP8qTdauQJBuhNadyqi29cy7Ae03J-SEmOZWeu_p/exec";
 
-// 시연 기준일 (발표 시나리오: 2026-12-07 월요일, 김민수 월급날 12/10 D-3)
-const TODAY_STR = '2026-12-07';
-const TODAY_DAY = 7;
+// 시연 기준일 (기말 시연: 2026-12-11 금요일 = 김민수 월급날 12/14의 D-3)
+const TODAY_STR = '2026-12-11';
+const TODAY_DAY = 11;
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 const STORE_ID = 'S_001';
-const STORE_LAT = 37.5585;
-const STORE_LNG = 126.9368;
+const STORE_LAT = 37.56209;   // 시연 매장 위치: 연세대 제4공학관 (수업 장소)
+const STORE_LNG = 126.93569;
 const MIN_WAGE_2026 = 10320;          // 2026년 최저시급
 const HOLIDAY_MIN_WEEKLY_MIN = 15 * 60; // 주휴수당: 1주 소정근로 15시간 이상
 const DEMO_GPS_ALLOWED = true;        // 시연용 위치 적용 버튼 허용 (실서비스에서는 false)
@@ -306,22 +306,24 @@ function ensureLocalEpoch() { if (!SYNC_MODE && getDemoEpoch() === null) setDemo
 // 시드 데이터 (두 앱 공통: 같은 함수로 생성하므로 김민수 기록이 양쪽에서 동일)
 // -------------------------------------------------------------------------
 const SEED_START = '2026-10-01';
-const SEED_LOG_END = '2026-12-06';   // 이 날까지는 승인 완료 기록
+const SEED_LOG_END = '2026-12-10';   // 시연 전날까지는 승인 완료 기록
 const SEED_SCHED_END = '2027-03-31';
 
 function seedWorkers() {
   return [
     { id: '1', name: '김민수', shortName: '민수', color: '#2DD4BF', pastelBg: '#CCFBF1', pastelText: '#115E59',
-      wageHistory: [{ from: '2026-01-01', wage: 10320 }], payday: 10, fixedDays: ['월', '수', '금'],
+      wageHistory: [{ from: '2026-01-01', wage: 10320 }], payday: 14, fixedDays: ['월', '수', '금'],
       fixedStart: '14:00', fixedEnd: '19:00', startDate: SEED_START, endScheduledDate: null, status: 'active' },
     { id: '2', name: '이서연', shortName: '서연', color: '#818CF8', pastelBg: '#E0E7FF', pastelText: '#3730A3',
       wageHistory: [{ from: '2026-01-01', wage: 10800 }], payday: 15, fixedDays: ['화', '목', '토'],
       fixedStart: '09:00', fixedEnd: '14:00', startDate: SEED_START, endScheduledDate: null, status: 'active' },
     { id: '3', name: '박민지', shortName: '민지', color: '#F472B6', pastelBg: '#FCE7F3', pastelText: '#9D174D',
-      wageHistory: [{ from: '2026-01-01', wage: 14500 }], payday: 25, fixedDays: ['목', '금', '일'],
+      wageHistory: [{ from: '2026-01-01', wage: 14500 }], payday: 18, fixedDays: ['목', '금', '일'],
       fixedStart: '18:00', fixedEnd: '22:00', startDate: SEED_START, endScheduledDate: null, status: 'active' }
   ];
 }
+// 시연 시작 화면의 '확인이 필요해요' 예시: 김민수가 어제 보낸 추가 근무 요청 (사장님이 승인하면 알바생 폰에 알림)
+const SEED_PENDING_EXTRA = { workerId: '1', dateStr: '2026-12-10', start: '14:00', end: '18:00', reason: '서연님 대신 대타로 4시간 근무했어요.', title: '12/10 (목) 추가 근무 요청' };
 const SEED_EXTRA_LOGS = [
   { workerId: '1', dateStr: '2026-11-21', start: '14:00', end: '18:00', reason: '토요일 오후 대타 근무' },
   { workerId: '3', dateStr: '2026-12-05', start: '18:00', end: '22:00', reason: '토요일 저녁 단체 예약 대응' }
